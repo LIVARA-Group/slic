@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { isDatasetManifest, validateDatasetManifest } from '../dataset/dataset.js';
 import {
   assessEnvironmentManifest,
@@ -83,6 +84,21 @@ export function validateBenchmarkReport(value: unknown): string[] {
           `pocResults[${index}]`,
         ),
       );
+    }
+  }
+
+  if (
+    issues.length === 0 &&
+    Array.isArray(value.benchmarks) &&
+    Array.isArray(value.pocResults) &&
+    value.pocResults.length > 0
+  ) {
+    const pocRuns = value.pocResults.flatMap((result) =>
+      isRecord(result) && Array.isArray(result.runs) ? result.runs : [],
+    );
+
+    if (!isDeepStrictEqual(value.benchmarks, pocRuns)) {
+      issues.push('benchmarks do not match the runs declared in pocResults');
     }
   }
 
