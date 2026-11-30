@@ -192,7 +192,7 @@ describe('ACK ledger failure handling', () => {
     });
 
     it('accepts CRLF line endings written by other tools', async () => {
-      await writeFile(path, line('tx-1', ['a']).replace('\n', '\r\n'));
+      await writeFile(path, line('tx-1', ['a']).replace('/\n', '\r\n'));
       expect((await restoreAckLedger(path)).ledger.transactions).toHaveLength(1);
     });
 
