@@ -20,6 +20,8 @@ export interface POCMemoryRun {
   before: BenchmarkMemorySnapshot;
   after: BenchmarkMemorySnapshot;
   delta: BenchmarkMemoryDelta;
+  /** Largest value seen at iteration boundaries; not a true peak. */
+  observed_max: BenchmarkMemorySnapshot;
 }
 
 export interface POCMemoryMetrics {
@@ -40,7 +42,8 @@ export interface POCResult {
   seed: number;
   environment_manifest_id: string;
   runs: BenchmarkResult[];
-  percentiles: POCPercentiles;
+  /** null when no operation succeeded (every sample is a failure); the failures are then the result. */
+  percentiles: POCPercentiles | null;
   memory: POCMemoryMetrics;
   failures: POCFailure[];
   raw_uri: string;
@@ -60,6 +63,17 @@ export interface CreatePOCResultOptions {
   operation_mix: POCOperationMix;
 }
 
+/** Every failure captured by a run is reported; a result can never look clean while a run failed. */
+export function derivedFailures(runs: readonly BenchmarkResult[]): POCFailure[] {
+  return runs.flatMap((run, runIndex) =>
+    run.failures.map((failure) => ({
+      run_index: runIndex,
+      name: `${run.name}:${failure.phase}[iteration ${failure.iteration}${failure.worker === null ? '' : `, worker ${failure.worker}`}]`,
+      message: failure.message,
+    })),
+  );
+}
+
 export function createPOCResult(options: CreatePOCResultOptions): POCResult {
   if (options.runs.length === 0) {
     throw new Error('POC result must contain at least one benchmark run');
@@ -67,11 +81,26 @@ export function createPOCResult(options: CreatePOCResultOptions): POCResult {
 
   const samples = options.runs.flatMap((run) => run.samplesMs);
 
-  if (samples.length === 0) {
+  const hasFailures =
+    options.runs.some((run) => run.failures.length > 0) || (options.failures?.length ?? 0) > 0;
+
+  // A candidate that fails every operation is a result worth keeping, but only if the failures are recorded.
+  if (samples.length === 0 && !hasFailures) {
     throw new Error('POC result must contain at least one measurement sample');
   }
 
-  const statistics = calculateStatistics(samples);
+  for (const [field, value] of [
+    ['poc_id', options.poc_id],
+    ['scenario', options.scenario],
+    ['candidate', options.candidate],
+    ['raw_uri', options.raw_uri],
+  ] as const) {
+    if (!value.trim()) {
+      throw new Error(`POC result ${field} must not be empty`);
+    }
+  }
+
+  const statistics = samples.length > 0 ? calculateStatistics(samples) : null;
 
   const operationMixEntries = Object.entries(options.operation_mix);
 
@@ -99,11 +128,9 @@ export function createPOCResult(options: CreatePOCResultOptions): POCResult {
     seed: options.seed,
     environment_manifest_id: options.environment_manifest_id,
     runs: options.runs,
-    percentiles: {
-      p50: statistics.median,
-      p95: statistics.p95,
-      p99: statistics.p99,
-    },
+    percentiles: statistics
+      ? { p50: statistics.median, p95: statistics.p95, p99: statistics.p99 }
+      : null,
     memory: {
       runs: options.runs.map((run, index) => ({
         run_index: index,
@@ -111,9 +138,10 @@ export function createPOCResult(options: CreatePOCResultOptions): POCResult {
         before: run.memoryBefore,
         after: run.memoryAfter,
         delta: run.memoryDelta,
+        observed_max: run.memoryObservedMax,
       })),
     },
-    failures: options.failures ?? [],
+    failures: [...derivedFailures(options.runs), ...(options.failures ?? [])],
     raw_uri: options.raw_uri,
     operation_mix: { ...options.operation_mix },
   };

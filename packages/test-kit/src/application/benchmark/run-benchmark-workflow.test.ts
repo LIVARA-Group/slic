@@ -1,208 +1,169 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { BenchmarkResult } from '../../core/benchmark/benchmark-result.js';
-import { collectEnvironmentManifest } from '../../infrastructure/environment/manifest-collector.js';
-import type { BenchmarkWorkflowDependencies } from './run-benchmark-workflow.js';
-import { runBenchmarkWorkflow } from './run-benchmark-workflow.js';
-
-function createBenchmarkResult(): BenchmarkResult {
-  return {
-    name: 'test-operation',
-    warmupIterations: 0,
-    iterations: 1,
-    concurrency: 1,
-    cacheState: 'not-applicable',
-    startedAt: '2026-11-26T00:00:00.000Z',
-    completedAt: '2026-11-26T00:00:01.000Z',
-    samplesMs: [1],
-    duration: {
-      samples: 1,
-      min: 1,
-      max: 1,
-      mean: 1,
-      median: 1,
-      p95: 1,
-      p99: 1,
-    },
-    operationsPerSecond: 1000,
-    memoryMeasurement: {
-      method: 'test',
-      scope: 'test',
-    },
-    memoryBefore: {
-      rss: 100,
-      heapTotal: 50,
-      heapUsed: 30,
-      external: 5,
-      arrayBuffers: 1,
-    },
-    memoryAfter: {
-      rss: 110,
-      heapTotal: 55,
-      heapUsed: 35,
-      external: 6,
-      arrayBuffers: 2,
-    },
-    memoryDelta: {
-      rss: 10,
-      heapTotal: 5,
-      heapUsed: 5,
-      external: 1,
-      arrayBuffers: 1,
-    },
-  };
-}
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createBenchmarkReport } from '../../core/results/benchmark-report.js';
+import { runBenchmark } from '../../infrastructure/benchmark/benchmark-runner.js';
+import { ArtifactExistsError } from '../../infrastructure/reporting/json-file.js';
+import {
+  readBenchmarkReport,
+  writeBenchmarkReport,
+} from '../../infrastructure/reporting/report-writer.js';
+import { completeEnvironment } from '../../testing/fixtures.js';
+import { invalid } from '../../testing/invalid.js';
+import { prepareAnyDataset } from '../dataset/prepare-dataset.js';
+import {
+  type BenchmarkWorkflowDependencies,
+  runBenchmarkWorkflow,
+} from './run-benchmark-workflow.js';
 
 describe('runBenchmarkWorkflow', () => {
-  it('executes the workflow in the expected order', async () => {
-    const events: string[] = [];
+  let directory: string;
 
-    const environment = collectEnvironmentManifest();
-    const benchmark = createBenchmarkResult();
-
-    const dependencies: BenchmarkWorkflowDependencies = {
-      collectEnvironment: () => {
-        events.push('environment');
-        return environment;
-      },
-      prepareDataset: (request) => {
-        events.push('dataset');
-
-        return {
-          data: {
-            notes: [],
-            entities: [],
-            relations: [],
-          },
-          manifest: {
-            metadata: {
-              id: 'DS-P-test',
-              family: request.family,
-              seed: request.seed,
-              generatorVersion: '1.0.0',
-              checksum: 'a'.repeat(64),
-            },
-            recordCounts: {
-              notes: 0,
-              entities: 0,
-              relations: 0,
-            },
-            distribution: {},
-          },
-        };
-      },
-      runBenchmark: async () => {
-        events.push('benchmark');
-        return benchmark;
-      },
-      createReport: (options) => {
-        events.push('report');
-        return {
-          schemaVersion: 1,
-          id: options.id,
-          createdAt: '2026-11-26T00:00:00.000Z',
-          environment: options.environment,
-          dataset: options.dataset,
-          benchmarks: options.benchmarks,
-          pocResults: options.pocResults ?? [],
-        };
-      },
-      writeReport: async () => {
-        events.push('write');
-      },
-    };
-
-    const report = await runBenchmarkWorkflow(
-      {
-        reportId: 'test-report',
-        outputPath: 'results/test.json',
-        dataset: {
-          family: 'DS-P',
-          seed: 42,
-          options: {
-            noteCount: 0,
-            entityCount: 0,
-            relationCount: 0,
-          },
-        },
-        benchmark: {
-          name: 'test-operation',
-          warmupIterations: 0,
-          iterations: 1,
-        },
-        operation: () => {},
-      },
-      dependencies,
-    );
-
-    expect(events).toEqual(['environment', 'dataset', 'benchmark', 'report', 'write']);
-
-    expect(report.id).toBe('test-report');
-    expect(report.environment).toEqual(environment);
-    expect(report.dataset.metadata.seed).toBe(42);
-    expect(report.benchmarks).toEqual([benchmark]);
+  beforeEach(async () => {
+    directory = await mkdtemp(join(tmpdir(), 'slic-bench-'));
   });
 
-  it('does not create or write a report when benchmark execution fails', async () => {
-    const error = new Error('Benchmark failed');
-    const createReport = vi.fn<BenchmarkWorkflowDependencies['createReport']>();
-    const writeReport = vi.fn<BenchmarkWorkflowDependencies['writeReport']>();
+  afterEach(async () => {
+    await rm(directory, { recursive: true, force: true });
+  });
 
-    const dependencies: BenchmarkWorkflowDependencies = {
-      collectEnvironment: collectEnvironmentManifest,
-      prepareDataset: () => ({
-        data: {
-          notes: [],
-          entities: [],
-          relations: [],
-        },
-        manifest: {
-          metadata: {
-            id: 'DS-P-test',
-            family: 'DS-P',
-            seed: 42,
-            generatorVersion: '1.0.0',
-            checksum: 'a'.repeat(64),
-          },
-          recordCounts: {
-            notes: 0,
-            entities: 0,
-            relations: 0,
-          },
-          distribution: {},
-        },
-      }),
-      runBenchmark: async () => {
-        throw error;
+  const deps = (
+    overrides: Partial<BenchmarkWorkflowDependencies> = {},
+  ): BenchmarkWorkflowDependencies => ({
+    collectEnvironment: () => completeEnvironment(),
+    assertOutputsFree: async () => undefined,
+    prepareDataset: prepareAnyDataset,
+    runBenchmark,
+    createReport: createBenchmarkReport,
+    writeReport: writeBenchmarkReport,
+    ...overrides,
+  });
+
+  const base = () => ({
+    reportId: 'bench-1',
+    outputPath: join(directory, 'report.json'),
+    dataset: { family: 'DS-P' as const, seed: 5, options: { recordCount: 40 } },
+    benchmark: { name: 'noop', warmupIterations: 1, iterations: 5 },
+    operation: () => undefined,
+  });
+
+  it('prepares the dataset, runs the benchmark and persists a report that reads back', async () => {
+    const report = await runBenchmarkWorkflow(base(), deps());
+
+    expect(report.dataset.metadata.family).toBe('DS-P');
+    expect(report.benchmarks[0]?.samplesMs).toHaveLength(5);
+    expect(await readBenchmarkReport(join(directory, 'report.json'))).toEqual(report);
+  });
+
+  it('works for every dataset family', async () => {
+    const small = {
+      'DS-G': { nodeCount: 100 },
+      'DS-T': { documentCount: 120, queryCount: 7 },
+      'DS-A': {
+        groups: [{ sizeBytes: 100, count: 2, compressibility: 'mixed' as const }],
+        duplicateCount: 1,
       },
-      createReport,
-      writeReport,
+      'DS-C': {
+        objectSizes: [64],
+        objectsPerSize: 1,
+        encryptionCount: 10,
+        simulatedObjectCount: 3,
+      },
+      'DS-I': { filesPerCategory: 1 },
     };
 
+    for (const [family, options] of Object.entries(small)) {
+      const report = await runBenchmarkWorkflow(
+        {
+          ...base(),
+          outputPath: join(directory, `${family}.json`),
+          dataset: invalid({ family, seed: 5, options }),
+        },
+        deps(),
+      );
+
+      expect(report.dataset.metadata.family).toBe(family);
+    }
+  });
+
+  it('checks outputs first, then runs in order: environment, dataset, benchmark, report', async () => {
+    const events: string[] = [];
+
+    await runBenchmarkWorkflow(
+      base(),
+      deps({
+        assertOutputsFree: async () => void events.push('free'),
+        collectEnvironment: () => {
+          events.push('environment');
+
+          return completeEnvironment();
+        },
+        prepareDataset: (request) => {
+          events.push('dataset');
+
+          return prepareAnyDataset(request);
+        },
+        runBenchmark: async (operation, options) => {
+          events.push('benchmark');
+
+          return runBenchmark(operation, options);
+        },
+        writeReport: async (report, path) => {
+          events.push('write');
+
+          return writeBenchmarkReport(report, path);
+        },
+      }),
+    );
+    expect(events).toEqual(['free', 'environment', 'dataset', 'benchmark', 'write']);
+  });
+
+  it('refuses to overwrite an existing report, before doing any work', async () => {
+    const run = vi.fn<typeof runBenchmark>(runBenchmark);
+
+    await writeFile(join(directory, 'report.json'), 'old');
     await expect(
       runBenchmarkWorkflow(
-        {
-          reportId: 'failed-report',
-          outputPath: 'results/failed.json',
-          dataset: {
-            family: 'DS-P',
-            seed: 42,
-            options: {
-              noteCount: 0,
-              entityCount: 0,
-              relationCount: 0,
-            },
-          },
-          benchmark: {
-            name: 'failing-operation',
-            iterations: 1,
-          },
-          operation: () => {},
-        },
-        dependencies,
+        base(),
+        deps({
+          assertOutputsFree: (await import('../../infrastructure/reporting/json-file.js'))
+            .assertArtifactPathsFree,
+          runBenchmark: run,
+        }),
       ),
-    ).rejects.toThrow('Benchmark failed');
+    ).rejects.toBeInstanceOf(ArtifactExistsError);
+    expect(run).not.toHaveBeenCalled();
+  });
 
-    expect(createReport).not.toHaveBeenCalled();
-    expect(writeReport).not.toHaveBeenCalled();
+  it('does not write a report when dataset preparation or the benchmark itself is invalid', async () => {
+    await expect(
+      runBenchmarkWorkflow(
+        { ...base(), dataset: invalid({ family: 'DS-P', seed: 1, options: {} }) },
+        deps(),
+      ),
+    ).rejects.toThrow(TypeError);
+    await expect(
+      runBenchmarkWorkflow({ ...base(), benchmark: { name: 'x', iterations: 0 } }, deps()),
+    ).rejects.toThrow(RangeError);
+    await expect(readBenchmarkReport(join(directory, 'report.json'))).rejects.toThrow(/ENOENT/);
+  });
+
+  it('records operation failures rather than aborting, and reports an incomplete environment honestly', async () => {
+    const report = await runBenchmarkWorkflow(
+      {
+        ...base(),
+        operation: () => {
+          throw new Error('always fails');
+        },
+      },
+      deps({ collectEnvironment: () => completeEnvironment({ totalmem: () => 0 }) }),
+    );
+
+    expect(report.benchmarks[0]?.operations.failed).toBe(5);
+    expect(report.benchmarks[0]?.duration).toBeNull();
+    expect(report.validity.usableAsTechnicalResult).toBe(false);
+    expect(report.validity.reasons.join('\n')).toMatch(/host\.memory\.totalBytes/);
+    expect(report.validity.reasons.join('\n')).toMatch(/no successful measured operation/);
   });
 });

@@ -4,6 +4,8 @@ export interface BenchmarkStatistics {
   max: number;
   mean: number;
   median: number;
+  /** Same value as `median`, under the documented percentile name. */
+  p50: number;
   p95: number;
   p99: number;
 }
@@ -33,6 +35,10 @@ export function calculateStatistics(values: number[]): BenchmarkStatistics {
     throw new RangeError('At least one sample is required');
   }
 
+  if (values.some((value) => !Number.isFinite(value))) {
+    throw new RangeError('Samples must be finite numbers');
+  }
+
   const sorted = [...values].sort((a, b) => a - b);
   const min = sorted[0];
   const max = sorted[sorted.length - 1];
@@ -43,12 +49,15 @@ export function calculateStatistics(values: number[]): BenchmarkStatistics {
 
   const sum = sorted.reduce((total, value) => total + value, 0);
 
+  const median = percentile(sorted, 0.5);
+
   return {
     samples: sorted.length,
     min,
     max,
     mean: sum / sorted.length,
-    median: percentile(sorted, 0.5),
+    median,
+    p50: median,
     p95: percentile(sorted, 0.95),
     p99: percentile(sorted, 0.99),
   };

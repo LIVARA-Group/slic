@@ -7,7 +7,7 @@ import {
 } from '../../core/ledger/ack-ledger.js';
 import {
   type AckLedgerRestoreResult,
-  appendAckLedgerEntry,
+  acknowledgeTransactionDurably,
   restoreAckLedger,
 } from '../../infrastructure/filesystem/ack-ledger-store.js';
 
@@ -18,13 +18,13 @@ export type AcknowledgeTransactionRequest = Omit<
 
 export interface AckLedgerWorkflowDependencies {
   restore: typeof restoreAckLedger;
-  append: typeof appendAckLedgerEntry;
+  acknowledge: typeof acknowledgeTransactionDurably;
   check: typeof checkAckLedger;
 }
 
 const defaultDependencies: AckLedgerWorkflowDependencies = {
   restore: restoreAckLedger,
-  append: appendAckLedgerEntry,
+  acknowledge: acknowledgeTransactionDurably,
   check: checkAckLedger,
 };
 
@@ -40,9 +40,8 @@ export async function acknowledgeTransactionWorkflow(
   transaction: AcknowledgeTransactionRequest,
   dependencies: AckLedgerWorkflowDependencies = defaultDependencies,
 ): Promise<AckLedger> {
-  const restored = await dependencies.restore(filePath);
-
-  return dependencies.append(filePath, restored.ledger, transaction);
+  // Restore and append happen as one serialised operation, so concurrent callers never act on stale state.
+  return dependencies.acknowledge(filePath, transaction);
 }
 
 export async function verifyRecoveredTransactionsWorkflow(

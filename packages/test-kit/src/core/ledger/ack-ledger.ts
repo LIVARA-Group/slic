@@ -13,6 +13,22 @@ export interface RecoveredTransaction {
   checksum: string;
 }
 
+/** Structural check for transactions read from an untrusted file (for example an engine's recovery dump). */
+export function isRecoveredTransactionList(value: unknown): value is RecoveredTransaction[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item: unknown) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof Reflect.get(item, 'transactionId') === 'string' &&
+        typeof Reflect.get(item, 'checksum') === 'string' &&
+        Array.isArray(Reflect.get(item, 'recordIds')) &&
+        Reflect.get(item, 'recordIds').every((id: unknown) => typeof id === 'string'),
+    )
+  );
+}
+
 export interface AckLedger {
   schemaVersion: 1;
   transactions: AcknowledgedTransaction[];
@@ -46,10 +62,23 @@ export function createAckLedger(): AckLedger {
   };
 }
 
+/**
+ * Validates a transaction exactly as strictly as a persisted entry is validated
+ * on restore, so that anything acknowledged in memory can also be restored.
+ */
 export function acknowledgeTransaction(
   ledger: AckLedger,
   transaction: Omit<AcknowledgedTransaction, 'acknowledgedAt' | 'checksum'>,
+  now: () => Date = () => new Date(),
 ): AckLedger {
+  if (typeof transaction.transactionId !== 'string' || transaction.transactionId.length === 0) {
+    throw new Error('Transaction ID must be a non-empty string');
+  }
+
+  if (transaction.recordIds.some((id) => typeof id !== 'string' || id.length === 0)) {
+    throw new Error('Record IDs must be non-empty strings');
+  }
+
   if (ledger.transactions.some((entry) => entry.transactionId === transaction.transactionId)) {
     throw new Error(`Transaction already acknowledged: ${transaction.transactionId}`);
   }
@@ -71,7 +100,7 @@ export function acknowledgeTransaction(
       {
         ...transaction,
         recordIds,
-        acknowledgedAt: new Date().toISOString(),
+        acknowledgedAt: now().toISOString(),
         checksum: calculateTransactionChecksum(recordIds),
       },
     ],

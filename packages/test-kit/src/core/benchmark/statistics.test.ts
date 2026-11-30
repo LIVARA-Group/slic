@@ -2,37 +2,46 @@ import { describe, expect, it } from 'vitest';
 import { calculateStatistics } from './statistics.js';
 
 describe('calculateStatistics', () => {
-  it('calculates statistics for a sample', () => {
-    const result = calculateStatistics([1, 2, 3, 4, 5]);
-
-    expect(result).toEqual({
+  it('calculates basic statistics', () => {
+    expect(calculateStatistics([1, 2, 3, 4, 5])).toMatchObject({
       samples: 5,
       min: 1,
       max: 5,
       mean: 3,
       median: 3,
-      p95: 4.8,
-      p99: 4.96,
+      p50: 3,
     });
   });
 
+  it('interpolates percentiles linearly', () => {
+    const stats = calculateStatistics(Array.from({ length: 100 }, (_, i) => i + 1));
+
+    expect(stats.p50).toBeCloseTo(50.5, 10);
+    expect(stats.p95).toBeCloseTo(95.05, 10);
+    expect(stats.p99).toBeCloseTo(99.01, 10);
+  });
+
+  it('does not depend on input order and does not mutate the input', () => {
+    const input = [5, 1, 4, 2, 3];
+
+    expect(calculateStatistics(input)).toEqual(calculateStatistics([1, 2, 3, 4, 5]));
+    expect(input).toEqual([5, 1, 4, 2, 3]);
+  });
+
   it('handles a single sample', () => {
-    const result = calculateStatistics([10]);
-
-    expect(result.median).toBe(10);
-    expect(result.min).toBe(10);
-    expect(result.max).toBe(10);
+    expect(calculateStatistics([7])).toMatchObject({
+      min: 7,
+      max: 7,
+      mean: 7,
+      p50: 7,
+      p95: 7,
+      p99: 7,
+    });
   });
 
-  it('does not mutate the original array', () => {
-    const values = [5, 1, 3];
-
-    calculateStatistics(values);
-
-    expect(values).toEqual([5, 1, 3]);
-  });
-
-  it('rejects empty samples', () => {
+  it('rejects empty input and non-finite samples', () => {
     expect(() => calculateStatistics([])).toThrow(RangeError);
+    expect(() => calculateStatistics([1, Number.NaN])).toThrow(RangeError);
+    expect(() => calculateStatistics([Number.POSITIVE_INFINITY])).toThrow(RangeError);
   });
 });

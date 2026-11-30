@@ -12,16 +12,22 @@ function createRun(samplesMs: number[]): BenchmarkResult {
     memoryMeasurement: {
       method: 'node:process.memoryUsage',
       scope: 'process-snapshot-before-and-after',
+      runtime: 'node',
     },
     startedAt: '2026-11-25T12:00:00.000Z',
     completedAt: '2026-11-25T12:00:01.000Z',
     samplesMs,
+    batchSamplesMs: samplesMs,
+    operations: { attempted: samplesMs.length, succeeded: samplesMs.length, failed: 0 },
+    failures: [],
+    aborted: false,
     duration: {
       samples: samplesMs.length,
       min: Math.min(...samplesMs),
       max: Math.max(...samplesMs),
       mean: samplesMs.reduce((sum, value) => sum + value, 0) / samplesMs.length,
       median: 0,
+      p50: 0,
       p95: 0,
       p99: 0,
     },
@@ -46,6 +52,13 @@ function createRun(samplesMs: number[]): BenchmarkResult {
       heapUsed: 5_000_000,
       external: 1_000_000,
       arrayBuffers: 1_000_000,
+    },
+    memoryObservedMax: {
+      rss: 112_000_000,
+      heapTotal: 56_000_000,
+      heapUsed: 36_000_000,
+      external: 6_500_000,
+      arrayBuffers: 2_500_000,
     },
   };
 }
@@ -103,6 +116,7 @@ describe('createPOCResult', () => {
       before: result.runs[0]?.memoryBefore,
       after: result.runs[0]?.memoryAfter,
       delta: result.runs[0]?.memoryDelta,
+      observed_max: result.runs[0]?.memoryObservedMax,
     });
   });
 
@@ -201,5 +215,82 @@ describe('createPOCResult', () => {
         runs: [createRun([])],
       }),
     ).toThrow('POC result must contain at least one measurement sample');
+  });
+});
+
+describe('createPOCResult failure reporting and identity', () => {
+  it('reports every failure captured by a run, so a result cannot look clean while a run failed', () => {
+    const failing = {
+      ...createRun([2, 3]),
+      operations: { attempted: 3, succeeded: 2, failed: 1 },
+      failures: [{ phase: 'measured' as const, iteration: 2, worker: 0, message: 'disk full' }],
+    };
+    const result = createPOCResult({ ...createOptions(), runs: [createRun([1, 2]), failing] });
+
+    expect(result.failures).toEqual([
+      {
+        run_index: 1,
+        name: 'insert-records:measured[iteration 2, worker 0]',
+        message: 'disk full',
+      },
+    ]);
+  });
+
+  it('keeps run-derived failures ahead of explicitly supplied ones', () => {
+    const failing = {
+      ...createRun([2]),
+      failures: [{ phase: 'memory' as const, iteration: 0, worker: null, message: 'no probe' }],
+    };
+    const result = createPOCResult({
+      ...createOptions(),
+      runs: [failing],
+      failures: [{ run_index: 0, name: 'extra', message: 'from adapter' }],
+    });
+
+    expect(result.failures.map((failure) => failure.message)).toEqual(['no probe', 'from adapter']);
+    expect(result.failures[0]?.name).toBe('insert-records:memory[iteration 0]');
+  });
+
+  it('preserves the observed memory maximum of every run', () => {
+    const result = createPOCResult(createOptions());
+
+    expect(result.memory.runs[0]?.observed_max.rss).toBe(112_000_000);
+  });
+
+  it.each(['poc_id', 'scenario', 'candidate', 'raw_uri'] as const)(
+    'rejects an empty %s',
+    (field) => {
+      expect(() => createPOCResult({ ...createOptions(), [field]: '  ' })).toThrow(
+        `${field} must not be empty`,
+      );
+    },
+  );
+});
+
+describe('createPOCResult when nothing succeeded', () => {
+  const allFailed = () => ({
+    ...createRun([]),
+    duration: null,
+    operationsPerSecond: null,
+    operations: { attempted: 3, succeeded: 0, failed: 3 },
+    failures: [0, 1, 2].map((iteration) => ({
+      phase: 'measured' as const,
+      iteration,
+      worker: 0,
+      message: 'unsupported',
+    })),
+  });
+
+  it('keeps the result, with null percentiles and every failure, instead of losing it', () => {
+    const result = createPOCResult({ ...createOptions(), runs: [allFailed()] });
+
+    expect(result.percentiles).toBeNull();
+    expect(result.failures).toHaveLength(3);
+  });
+
+  it('still refuses a result with neither samples nor failures: nothing was measured', () => {
+    expect(() => createPOCResult({ ...createOptions(), runs: [createRun([])] })).toThrow(
+      'at least one measurement sample',
+    );
   });
 });

@@ -1,300 +1,328 @@
 import { describe, expect, it } from 'vitest';
-import type { BenchmarkResult } from '../benchmark/benchmark-result.js';
-import type { EnvironmentManifest } from '../environment/environment-manifest.js';
-import { createBenchmarkReport } from './benchmark-report.js';
-import { createPOCResult } from './poc-result.js';
-
-const environment: EnvironmentManifest = {
-  schemaVersion: 1,
-  id: 'test-environment',
-  capturedAt: '2026-11-25T12:00:00.000Z',
-  host: {
-    os: {
-      name: 'win32',
-      version: '10.0.26200',
-      architecture: 'x64',
-    },
-    cpu: {
-      model: 'Test CPU',
-      logicalCores: 8,
-    },
-    memory: {
-      totalBytes: 16_000_000_000,
-    },
-    storage: {
-      type: 'SSD',
-      freeSpaceBytes: 100_000_000_000,
-    },
-  },
-  runtime: {
-    name: 'node',
-    version: 'v22.22.2',
-    flags: [],
-  },
-  browser: null,
-  execution: {
-    powerMode: null,
-  },
-  source: {
-    commitSha: 'test-commit',
-    packageManager: {
-      name: 'pnpm',
-      version: '12.21.0',
-    },
-  },
-};
-
-function createPOCResultForReport() {
-  return createPOCResult({
-    poc_id: 'POC-01',
-    scenario: 'baseline-insert',
-    candidate: 'indexeddb',
-    dataset_id: 'DS-P-S',
-    seed: 42,
-    environment_manifest_id: environment.id,
-    runs: [
-      {
-        name: 'insert-records',
-        warmupIterations: 0,
-        iterations: 1,
-        concurrency: 1,
-        cacheState: 'not-applicable',
-        memoryMeasurement: {
-          method: 'node:process.memoryUsage',
-          scope: 'process-snapshot-before-and-after',
-        },
-        startedAt: '2026-11-25T12:00:00.000Z',
-        completedAt: '2026-11-25T12:00:01.000Z',
-        samplesMs: [2],
-        duration: {
-          samples: 1,
-          min: 2,
-          max: 2,
-          mean: 2,
-          median: 2,
-          p95: 2,
-          p99: 2,
-        },
-        operationsPerSecond: 500,
-        memoryBefore: {
-          rss: 100,
-          heapTotal: 50,
-          heapUsed: 30,
-          external: 5,
-          arrayBuffers: 1,
-        },
-        memoryAfter: {
-          rss: 110,
-          heapTotal: 55,
-          heapUsed: 35,
-          external: 6,
-          arrayBuffers: 2,
-        },
-        memoryDelta: {
-          rss: 10,
-          heapTotal: 5,
-          heapUsed: 5,
-          external: 1,
-          arrayBuffers: 1,
-        },
-      },
-    ],
-    raw_uri: 'results/poc-01/raw.json',
-    operation_mix: {
-      create_note: 0.4,
-      update_note: 0.3,
-      read_note: 0.2,
-      delete_note: 0.1,
-    },
-  });
-}
-
-function createReportOptions() {
-  return {
-    id: 'poc-01-baseline',
-    environment,
-    dataset: {
-      distribution: {},
-      metadata: {
-        id: 'DS-P-S',
-        family: 'DS-P' as const,
-        seed: 42,
-        generatorVersion: '1.0.0',
-        checksum: 'a'.repeat(64),
-      },
-      recordCounts: {
-        notes: 1000,
-        entities: 500,
-        relations: 1500,
-      },
-    },
-    benchmarks: [],
-  };
-}
+import {
+  completeEnvironment,
+  FIXED_NOW,
+  incompleteEnvironment,
+  sampleBenchmark,
+  samplePocResult,
+  sampleReport,
+  smallDataset,
+} from '../../testing/fixtures.js';
+import { assessEnvironmentManifest } from '../environment/environment-manifest.js';
+import { assessReportValidity, createBenchmarkReport } from './benchmark-report.js';
+import { validateBenchmarkReport } from './report-validation.js';
 
 describe('createBenchmarkReport', () => {
-  it('creates a report with the supplied metadata', () => {
+  it('creates a report carrying the manifests, results and a reproducibility block', async () => {
+    const environment = completeEnvironment();
+    const dataset = smallDataset();
+    const benchmark = await sampleBenchmark();
     const report = createBenchmarkReport({
-      id: 'poc-01-baseline',
+      id: 'r1',
       environment,
-      dataset: {
-        distribution: {},
-        metadata: {
-          id: 'DS-P-S',
-          family: 'DS-P',
-          seed: 42,
-          generatorVersion: '1.0.0',
-          checksum: 'a'.repeat(64),
-        },
-        recordCounts: {
-          notes: 1000,
-          entities: 500,
-          relations: 1500,
-        },
-      },
-      benchmarks: [],
-    });
-
-    expect(report.schemaVersion).toBe(1);
-    expect(report.id).toBe('poc-01-baseline');
-    expect(report.environment).toEqual(environment);
-    expect(report.dataset.metadata.seed).toBe(42);
-    expect(report.benchmarks).toEqual([]);
-
-    expect(report.dataset.metadata.generatorVersion).toBe('1.0.0');
-    expect(report.dataset.metadata.checksum).toBe('a'.repeat(64));
-
-    expect(report.pocResults).toEqual([]);
-  });
-
-  it('preserves benchmark results', () => {
-    const benchmark: BenchmarkResult = {
-      name: 'insert-records',
-      warmupIterations: 5,
-      iterations: 30,
-      concurrency: 1,
-      cacheState: 'not-applicable',
-      memoryMeasurement: {
-        method: 'node:process.memoryUsage',
-        scope: 'process-snapshot-before-and-after',
-      },
-      startedAt: '2026-11-25T12:00:00.000Z',
-      completedAt: '2026-11-25T12:00:01.000Z',
-      samplesMs: [1, 2, 3, 4, 5],
-      memoryBefore: {
-        rss: 100_000_000,
-        heapTotal: 50_000_000,
-        heapUsed: 30_000_000,
-        external: 5_000_000,
-        arrayBuffers: 1_000_000,
-      },
-      memoryAfter: {
-        rss: 110_000_000,
-        heapTotal: 55_000_000,
-        heapUsed: 35_000_000,
-        external: 6_000_000,
-        arrayBuffers: 2_000_000,
-      },
-      memoryDelta: {
-        rss: 10_000_000,
-        heapTotal: 5_000_000,
-        heapUsed: 5_000_000,
-        external: 1_000_000,
-        arrayBuffers: 1_000_000,
-      },
-      duration: {
-        samples: 10,
-        min: 1,
-        max: 5,
-        mean: 2,
-        median: 2,
-        p95: 4.5,
-        p99: 4.9,
-      },
-      operationsPerSecond: 500,
-    };
-
-    const report = createBenchmarkReport({
-      id: 'poc-01-baseline',
-      environment,
-      dataset: {
-        distribution: {},
-        metadata: {
-          id: 'DS-P-S',
-          family: 'DS-P',
-          seed: 42,
-          generatorVersion: '1.0.0',
-          checksum: 'a'.repeat(64),
-        },
-        recordCounts: {
-          notes: 1000,
-          entities: 500,
-          relations: 1500,
-        },
-      },
+      dataset: dataset.manifest,
       benchmarks: [benchmark],
+      now: () => FIXED_NOW,
     });
 
+    expect(report).toMatchObject({
+      schemaVersion: 2,
+      id: 'r1',
+      createdAt: FIXED_NOW.toISOString(),
+      purpose: 'technical-validation',
+      pocResults: [],
+    });
+    expect(report.environment).toBe(environment);
+    expect(report.dataset).toBe(dataset.manifest);
     expect(report.benchmarks).toEqual([benchmark]);
-
-    expect(report.dataset.metadata.generatorVersion).toBe('1.0.0');
-    expect(report.dataset.metadata.checksum).toBe('a'.repeat(64));
-
-    expect(report.pocResults).toEqual([]);
+    expect(report.reproducibility).toEqual({
+      datasetId: dataset.manifest.metadata.id,
+      datasetFamily: 'DS-P',
+      generatorVersion: dataset.manifest.metadata.generatorVersion,
+      seed: 7,
+      datasetChecksum: dataset.manifest.metadata.checksum,
+      commitSha: 'a'.repeat(40),
+    });
+    expect(report.environmentAssessment).toEqual(assessEnvironmentManifest(environment));
+    expect(validateBenchmarkReport(report)).toEqual([]);
   });
 
-  it('accepts POC results matching the report dataset and environment', () => {
-    const pocResult = createPOCResultForReport();
-
-    const report = createBenchmarkReport({
-      ...createReportOptions(),
-      pocResults: [pocResult],
+  it('is reproducible: same inputs and clock give a byte-identical report', async () => {
+    const a = await sampleReport({ withPoc: true });
+    const b = createBenchmarkReport({
+      id: a.id,
+      environment: a.environment,
+      dataset: a.dataset,
+      benchmarks: a.benchmarks,
+      pocResults: a.pocResults,
+      now: () => FIXED_NOW,
     });
 
-    expect(report.pocResults).toEqual([pocResult]);
+    expect(JSON.stringify(b)).toBe(JSON.stringify(a));
   });
 
-  it('rejects POC results with a different dataset ID', () => {
-    const pocResult = createPOCResult({
-      ...createPOCResultForReport(),
-      dataset_id: 'DS-G-S',
+  describe('POC cross-references', () => {
+    it('accepts POC results matching the report dataset and environment', async () => {
+      const report = await sampleReport({ withPoc: true });
+
+      expect(report.pocResults).toHaveLength(1);
+      expect(validateBenchmarkReport(report)).toEqual([]);
     });
 
-    expect(() =>
-      createBenchmarkReport({
-        ...createReportOptions(),
-        pocResults: [pocResult],
-      }),
-    ).toThrow('POC dataset ID does not match report dataset: DS-G-S');
+    it.each([
+      [
+        'dataset ID',
+        (r: Awaited<ReturnType<typeof samplePocResult>>) => ({ ...r, dataset_id: 'other' }),
+        /dataset ID does not match/,
+      ],
+      [
+        'seed',
+        (r: Awaited<ReturnType<typeof samplePocResult>>) => ({ ...r, seed: 999 }),
+        /seed does not match/,
+      ],
+      [
+        'environment manifest ID',
+        (r: Awaited<ReturnType<typeof samplePocResult>>) => ({
+          ...r,
+          environment_manifest_id: 'other',
+        }),
+        /environment manifest ID does not match/,
+      ],
+    ])('rejects a POC result with a different %s', async (_name, mutate, pattern) => {
+      const environment = completeEnvironment();
+      const dataset = smallDataset();
+      const poc = await samplePocResult(
+        environment,
+        dataset.manifest.metadata.id,
+        dataset.manifest.metadata.seed,
+      );
+
+      expect(() =>
+        createBenchmarkReport({
+          id: 'x',
+          environment,
+          dataset: dataset.manifest,
+          benchmarks: [],
+          pocResults: [mutate(poc)],
+        }),
+      ).toThrow(pattern);
+    });
+  });
+});
+
+describe('report validity (is this a technical result?)', () => {
+  it('is usable when it is a technical-validation report with a complete environment and complete runs', async () => {
+    const report = await sampleReport();
+
+    expect(report.validity).toEqual({ usableAsTechnicalResult: true, reasons: [] });
   });
 
-  it('rejects POC results with a different environment manifest ID', () => {
-    const pocResult = createPOCResult({
-      ...createPOCResultForReport(),
-      environment_manifest_id: 'different-environment',
-    });
+  it('is not usable when the environment manifest is incomplete, and says exactly what is missing', async () => {
+    const report = await sampleReport({ environment: incompleteEnvironment() });
 
-    expect(() =>
-      createBenchmarkReport({
-        ...createReportOptions(),
-        pocResults: [pocResult],
-      }),
-    ).toThrow(
-      'POC environment manifest ID does not match report environment: different-environment',
+    expect(report.validity.usableAsTechnicalResult).toBe(false);
+    expect(report.validity.reasons.join()).toMatch(
+      /environment manifest incomplete: missing host\.cpu\.model/,
+    );
+    expect(report.environmentAssessment.complete).toBe(false);
+  });
+
+  it('is never usable as a technical result when it is a harness self-test', async () => {
+    const report = await sampleReport({ purpose: 'harness-selftest' });
+
+    expect(report.validity.usableAsTechnicalResult).toBe(false);
+    expect(report.validity.reasons[0]).toMatch(/self-test/);
+  });
+
+  it('flags aborted runs, runs without a successful operation and unavailable memory measurements', async () => {
+    const good = await sampleBenchmark();
+    const environment = incompleteEnvironment();
+    const validity = assessReportValidity('technical-validation', { complete: true, missing: [] }, [
+      { ...good, name: 'a', aborted: true },
+      { ...good, name: 'b', duration: null },
+      {
+        ...good,
+        name: 'c',
+        memoryMeasurement: { ...good.memoryMeasurement, runtime: 'unavailable' },
+      },
+    ]);
+
+    expect(environment.id).toBe('env-incomplete');
+    expect(validity.reasons).toEqual([
+      'a: aborted before completing its iterations',
+      'b: no successful measured operation',
+      'c: memory measurement unavailable',
+    ]);
+    expect(
+      assessReportValidity('technical-validation', { complete: true, missing: [] }, []).reasons,
+    ).toEqual(['no benchmark results']);
+  });
+
+  it('still reports a run that has failed operations (failures are results, not invalidations)', async () => {
+    const report = await sampleReport({ withPoc: true });
+    const failing = await samplePocResult(
+      report.environment,
+      report.dataset.metadata.id,
+      report.dataset.metadata.seed,
+      { fail: true },
+    );
+
+    expect(failing.failures.length).toBeGreaterThan(0);
+    expect(failing.runs[0]?.operations.failed).toBeGreaterThan(0);
+  });
+});
+
+describe('validateBenchmarkReport (untrusted input)', () => {
+  it('rejects non-objects and wrong schema versions', async () => {
+    const report = await sampleReport();
+
+    expect(validateBenchmarkReport(null)).toEqual(['report must be an object']);
+    expect(validateBenchmarkReport({ ...report, schemaVersion: 1 }).join()).toMatch(
+      /schemaVersion/,
+    );
+    expect(validateBenchmarkReport({ ...report, purpose: 'x' }).join()).toMatch(/purpose/);
+  });
+
+  it('rejects an invalid environment or dataset manifest before looking at anything else', async () => {
+    const report = await sampleReport();
+
+    expect(validateBenchmarkReport({ ...report, environment: {} }).join()).toMatch(/environment/);
+    expect(validateBenchmarkReport({ ...report, dataset: { schemaVersion: 1 } }).join()).toMatch(
+      /dataset/,
     );
   });
 
-  it('rejects POC results with a different dataset seed', () => {
-    const pocResult = createPOCResult({
-      ...createPOCResultForReport(),
-      seed: 123,
+  it('detects a reproducibility block that disagrees with the manifests', async () => {
+    const report = await sampleReport();
+
+    for (const field of [
+      'seed',
+      'datasetChecksum',
+      'datasetId',
+      'generatorVersion',
+      'commitSha',
+    ] as const) {
+      const forged = {
+        ...report,
+        reproducibility: { ...report.reproducibility, [field]: field === 'seed' ? 1 : 'x' },
+      };
+
+      expect(validateBenchmarkReport(forged).join()).toMatch(/reproducibility does not match/);
+    }
+  });
+
+  it('detects a tampered environment assessment or validity', async () => {
+    const report = await sampleReport({ environment: incompleteEnvironment() });
+
+    expect(
+      validateBenchmarkReport({
+        ...report,
+        environmentAssessment: { complete: true, missing: [] },
+      }).join(),
+    ).toMatch(/environmentAssessment/);
+    expect(
+      validateBenchmarkReport({
+        ...report,
+        validity: { usableAsTechnicalResult: true, reasons: [] },
+      }).join(),
+    ).toMatch(/validity does not match/);
+  });
+
+  it('detects benchmark statistics that no longer match the raw samples', async () => {
+    const report = await sampleReport();
+    const [benchmark] = report.benchmarks;
+    const doctored = { ...benchmark, samplesMs: benchmark?.samplesMs.map((value) => value + 1) };
+
+    expect(validateBenchmarkReport({ ...report, benchmarks: [doctored] }).join()).toMatch(
+      /does not match the raw samples/,
+    );
+  });
+
+  it('detects POC percentiles that were edited after the fact', async () => {
+    const report = await sampleReport({ withPoc: true });
+    const [poc] = report.pocResults;
+    const doctored = { ...poc, percentiles: { p50: 0.000001, p95: 0.000001, p99: 0.000001 } };
+
+    expect(validateBenchmarkReport({ ...report, pocResults: [doctored] }).join()).toMatch(
+      /percentiles\.p50 does not match/,
+    );
+  });
+
+  it('detects POC failures that were dropped from the summary', async () => {
+    const environment = completeEnvironment();
+    const dataset = smallDataset();
+    const poc = await samplePocResult(
+      environment,
+      dataset.manifest.metadata.id,
+      dataset.manifest.metadata.seed,
+      { fail: true },
+    );
+    const report = createBenchmarkReport({
+      id: 'x',
+      environment,
+      dataset: dataset.manifest,
+      benchmarks: poc.runs,
+      pocResults: [poc],
+      now: () => FIXED_NOW,
     });
 
-    expect(() =>
-      createBenchmarkReport({
-        ...createReportOptions(),
-        pocResults: [pocResult],
-      }),
-    ).toThrow('POC seed does not match report dataset: 123');
+    expect(validateBenchmarkReport(report)).toEqual([]);
+    expect(
+      validateBenchmarkReport({ ...report, pocResults: [{ ...poc, failures: [] }] }).join(),
+    ).toMatch(/failures must include every failure/);
+  });
+
+  it('detects inconsistent operation counts and sample counts', async () => {
+    const report = await sampleReport();
+    const [benchmark] = report.benchmarks;
+    const bad = { ...benchmark, operations: { attempted: 99, succeeded: 99, failed: 0 } };
+
+    expect(validateBenchmarkReport({ ...report, benchmarks: [bad] }).join()).toMatch(
+      /samplesMs length must equal|attempted must equal/,
+    );
+  });
+});
+
+describe('reports with an all-failed run', () => {
+  it('are valid and validate with null percentiles, but are not usable as technical results', async () => {
+    const { runBenchmark } = await import('../../infrastructure/benchmark/benchmark-runner.js');
+    const { createPOCResult } = await import('./poc-result.js');
+    const environment = completeEnvironment();
+    const dataset = smallDataset();
+    const run = await runBenchmark(
+      () => {
+        throw new Error('unsupported');
+      },
+      { name: 'doomed', warmupIterations: 0, iterations: 3 },
+    );
+    const poc = createPOCResult({
+      poc_id: 'POC-01',
+      scenario: 's',
+      candidate: 'c',
+      dataset_id: dataset.manifest.metadata.id,
+      seed: 7,
+      environment_manifest_id: environment.id,
+      runs: [run],
+      raw_uri: 'raw.json',
+      operation_mix: { x: 1 },
+    });
+    const report = createBenchmarkReport({
+      id: 'x',
+      environment,
+      dataset: dataset.manifest,
+      benchmarks: [run],
+      pocResults: [poc],
+      now: () => FIXED_NOW,
+    });
+
+    expect(poc.percentiles).toBeNull();
+    expect(validateBenchmarkReport(report)).toEqual([]);
+    expect(report.validity.usableAsTechnicalResult).toBe(false);
+    expect(
+      validateBenchmarkReport({
+        ...report,
+        pocResults: [{ ...poc, percentiles: { p50: 1, p95: 1, p99: 1 } }],
+      }).join(),
+    ).toMatch(/percentiles must be null/);
   });
 });
