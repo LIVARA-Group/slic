@@ -162,6 +162,24 @@ export function validateBenchmarkResult(value: unknown, label = 'benchmark'): st
     }
   }
 
+  // OPS = (successfulOperations * 1000) / measuredWallMs: counts only non-failed ops
+  if (isCount(operations?.succeeded) && isNumberArray(value.batchSamplesMs)) {
+    const measuredWallMs = value.batchSamplesMs.reduce((total, sample) => total + sample, 0);
+
+    const expected =
+      operations.succeeded > 0 && measuredWallMs > 0
+        ? (operations.succeeded * 1000) / measuredWallMs
+        : null;
+
+    if (expected === null) {
+      if (value.operationsPerSecond !== null) {
+        fail('operationsPerSecond must be null without successful operations or measured time');
+      }
+    } else if (!sameNumber(value.operationsPerSecond, expected)) {
+      fail('operationsPerSecond does not match the measured operations and wall time');
+    }
+  }
+
   const measurement = isRecord(value.memoryMeasurement) ? value.memoryMeasurement : null;
 
   if (
@@ -190,6 +208,29 @@ export function validateBenchmarkResult(value: unknown, label = 'benchmark'): st
         )
       ) {
         fail(`memoryDelta.${key} is inconsistent with the snapshots`);
+      }
+    }
+  }
+
+  if (
+    numericRecord(value.memoryBefore) &&
+    numericRecord(value.memoryAfter) &&
+    numericRecord(value.memoryObservedMax)
+  ) {
+    for (const key of new Set([
+      ...Object.keys(value.memoryBefore),
+      ...Object.keys(value.memoryAfter),
+    ])) {
+      const observedMax = value.memoryObservedMax[key];
+      const before = value.memoryBefore[key];
+      const after = value.memoryAfter[key];
+
+      if (
+        observedMax === undefined ||
+        (before !== undefined && observedMax < before) ||
+        (after !== undefined && observedMax < after)
+      ) {
+        fail(`memoryObservedMax.${key} must be at least as large as memoryBefore and memoryAfter`);
       }
     }
   }
