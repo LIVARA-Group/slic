@@ -23,7 +23,7 @@
     "infra:down": "docker compose down"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.9",
     "rimraf": "^6.0.1",
     "turbo": "catalog:",
     "typescript": "catalog:"
