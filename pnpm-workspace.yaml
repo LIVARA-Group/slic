@@ -21,6 +21,7 @@ catalog:
 
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
+  minimatch: 11.0.10
 
 # Needed by `pnpm deploy` (used by the API Dockerfile) so workspace packages are copied, not linked.
 injectWorkspacePackages: true
