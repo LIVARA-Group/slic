@@ -1,0 +1,35 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { authChallenges, type Database } from '@repo/database';
+import { and, eq, gt, isNull } from 'drizzle-orm';
+import { DRIZZLE } from '../../database/database.constants.js';
+
+@Injectable()
+export class ChallengeStoreService {
+  constructor(
+    @Inject(DRIZZLE)
+    private readonly database: Database,
+  ) {}
+
+  async create(data: typeof authChallenges.$inferInsert) {
+    await this.database.insert(authChallenges).values(data);
+  }
+
+  async consume(flowId: string) {
+    const now = new Date();
+
+    const [challenge] = await this.database
+      .update(authChallenges)
+      .set({ consumedAt: now })
+      .where(
+        and(
+          eq(authChallenges.flowId, flowId),
+          eq(authChallenges.purpose, 'registration'),
+          isNull(authChallenges.consumedAt),
+          gt(authChallenges.expiresAt, now),
+        ),
+      )
+      .returning();
+
+    return challenge ?? null;
+  }
+}
