@@ -5,7 +5,7 @@ import type { UseMutateFunction } from '@tanstack/react-query';
 import { KeyRoundIcon } from 'lucide-react';
 
 interface Props {
-  mutate: UseMutateFunction<unknown, Error, SignUpAccountRequest, unknown>;
+  mutate: UseMutateFunction<unknown, Error, SignUpAccountRequest>;
   isPending: boolean;
 }
 
@@ -24,6 +24,21 @@ export function SignUpForm({ mutate, isPending }: Props) {
       mutate(value);
     },
   });
+
+  function getErrorMessage(error: unknown): string {
+    if (typeof error === 'string') return error;
+
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'message' in error &&
+      typeof error.message === 'string'
+    ) {
+      return error.message;
+    }
+
+    return 'Invalid value';
+  }
 
   return (
     <form
@@ -45,9 +60,7 @@ export function SignUpForm({ mutate, isPending }: Props) {
           >
             <Label>Username</Label>
             <Input placeholder="johndoe" autoComplete="username" />
-            <FieldError>
-              {field.state.meta.errors.map((error) => error?.message ?? String(error)).join(', ')}
-            </FieldError>
+            <FieldError>{field.state.meta.errors.map(getErrorMessage).join(', ')}</FieldError>
           </TextField>
         )}
       </form.Field>
@@ -64,9 +77,7 @@ export function SignUpForm({ mutate, isPending }: Props) {
           >
             <Label>Email</Label>
             <Input placeholder="john@example.com" autoComplete="email" />
-            <FieldError>
-              {field.state.meta.errors.map((error) => error?.message ?? String(error)).join(', ')}
-            </FieldError>
+            <FieldError>{field.state.meta.errors.map(getErrorMessage).join(', ')}</FieldError>
           </TextField>
         )}
       </form.Field>

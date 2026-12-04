@@ -1,4 +1,4 @@
-import type { SessionResponse } from '@repo/shared';
+import { type SessionResponse, sessionResponseSchema } from '@repo/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from '../../api';
 import { ApiError } from '../../api-error';
@@ -8,7 +8,7 @@ export const sessionQueryOptions = queryOptions({
 
   queryFn: async (): Promise<SessionResponse | null> => {
     try {
-      const res = await api.get<SessionResponse>('/auth/session');
+      const res = await api.validated('/auth/session', sessionResponseSchema);
 
       return res;
     } catch (error) {

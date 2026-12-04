@@ -144,7 +144,7 @@ export class PasskeyService {
         verification.registrationInfo;
 
       // Create account only after successful verification.
-      const [account] = await tx
+      const [createdAccount] = await tx
         .insert(accounts)
         .values({
           id: flow.userId,
@@ -153,13 +153,13 @@ export class PasskeyService {
         })
         .returning();
 
-      if (!account) {
+      if (!createdAccount) {
         throw new ConflictException('Unable to create account');
       }
 
       // Save Passkey.
       await tx.insert(passkeys).values({
-        accountId: account.id,
+        accountId: createdAccount.id,
         credentialId: credential.id,
         publicKey: Buffer.from(credential.publicKey),
         counter: credential.counter,
@@ -184,7 +184,7 @@ export class PasskeyService {
         })
         .where(eq(registrationFlows.id, flow.id));
 
-      return account;
+      return createdAccount;
     });
 
     const { token } = await this.sessionService.create(account.id, metadata);

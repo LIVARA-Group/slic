@@ -12,7 +12,10 @@ afterEach(() => {
 describe('api', () => {
   describe('validated', () => {
     it('returns validated data', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }))));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ ok: true }))),
+      );
 
       await expect(api.validated('/x', schema)).resolves.toEqual({
         ok: true,
@@ -20,7 +23,10 @@ describe('api', () => {
     });
 
     it('throws ApiError on non-2xx response', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('no', { status: 503 })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn<typeof fetch>().mockResolvedValue(new Response('no', { status: 503 })),
+      );
 
       await expect(api.validated('/x', schema)).rejects.toBeInstanceOf(ApiError);
     });
@@ -28,14 +34,16 @@ describe('api', () => {
     it('rejects payloads that violate the schema', async () => {
       vi.stubGlobal(
         'fetch',
-        vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: 'yes' }))),
+        vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ ok: 'yes' }))),
       );
 
       await expect(api.validated('/x', schema)).rejects.toThrow(/boolean/);
     });
 
     it('passes the abort signal to fetch', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true })));
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(JSON.stringify({ ok: true })));
 
       vi.stubGlobal('fetch', fetchMock);
 
@@ -57,7 +65,9 @@ describe('api', () => {
 
   describe('post', () => {
     it('sends JSON body', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(null, { status: 204 }));
 
       vi.stubGlobal('fetch', fetchMock);
 

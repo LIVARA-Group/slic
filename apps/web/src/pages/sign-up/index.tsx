@@ -2,7 +2,6 @@ import { Card, Separator } from '@heroui/react';
 
 import { Link } from '@tanstack/react-router';
 import { SignUpForm } from './components/SignUpForm';
-// import { SignUpSuccess } from './components/SignUpSuccess';
 import { useSignUpMutation } from './mutations/sign-up.mutation';
 
 export function SignUpPage() {
@@ -18,7 +17,6 @@ export function SignUpPage() {
           </p>
         </div>
 
-        {/*{isSuccess ? <SignUpSuccess /> : <SignUpForm mutate={mutate} isPending={isPending} />}*/}
         <SignUpForm mutate={mutate} isPending={isPending} />
 
         <Separator className="my-3" />

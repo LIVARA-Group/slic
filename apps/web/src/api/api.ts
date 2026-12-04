@@ -5,8 +5,11 @@ interface ApiRequestOptions extends RequestInit {
   params?: Record<string, string>;
 }
 
-async function request<T = unknown>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+async function request(path: string, options: ApiRequestOptions = {}): Promise<unknown> {
   const { params, headers, ...init } = options;
+
+  const requestHeaders = new Headers(headers);
+  requestHeaders.set('Accept', 'application/json');
 
   const url = new URL(`/api${path}`, window.location.origin);
 
@@ -17,10 +20,7 @@ async function request<T = unknown>(path: string, options: ApiRequestOptions = {
   const response = await fetch(url, {
     ...init,
     credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      ...headers,
-    },
+    headers: requestHeaders,
   });
 
   const data: unknown = await response.json().catch(() => undefined);
@@ -39,52 +39,52 @@ async function request<T = unknown>(path: string, options: ApiRequestOptions = {
     );
   }
 
-  return data as T;
+  return data;
 }
 
 function parseResponse<S extends z.ZodType>(data: unknown, schema: S): z.output<S> {
   return schema.parse(data);
 }
 
-export const api = {
-  get: <T = unknown>(path: string, options?: ApiRequestOptions): Promise<T> =>
-    request<T>(path, { ...options, method: 'GET' }),
+function jsonHeaders(headers?: HeadersInit): Headers {
+  const result = new Headers(headers);
 
-  post: <T = unknown>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T> =>
-    request<T>(path, {
+  result.set('Accept', 'application/json');
+  result.set('Content-Type', 'application/json');
+
+  return result;
+}
+
+export const api = {
+  get: (path: string, options?: ApiRequestOptions): Promise<unknown> =>
+    request(path, { ...options, method: 'GET' }),
+
+  post: (path: string, body?: unknown, options?: ApiRequestOptions): Promise<unknown> =>
+    request(path, {
       ...options,
       method: 'POST',
       body: body === undefined ? undefined : JSON.stringify(body),
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
+      headers: jsonHeaders(options?.headers),
     }),
 
-  patch: <T = unknown>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T> =>
-    request<T>(path, {
+  patch: (path: string, body?: unknown, options?: ApiRequestOptions): Promise<unknown> =>
+    request(path, {
       ...options,
       method: 'PATCH',
       body: body === undefined ? undefined : JSON.stringify(body),
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
+      headers: jsonHeaders(options?.headers),
     }),
 
-  put: <T = unknown>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T> =>
-    request<T>(path, {
+  put: (path: string, body?: unknown, options?: ApiRequestOptions): Promise<unknown> =>
+    request(path, {
       ...options,
       method: 'PUT',
       body: body === undefined ? undefined : JSON.stringify(body),
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
+      headers: jsonHeaders(options?.headers),
     }),
 
-  delete: <T = unknown>(path: string, options?: ApiRequestOptions): Promise<T> =>
-    request<T>(path, { ...options, method: 'DELETE' }),
+  delete: (path: string, options?: ApiRequestOptions): Promise<unknown> =>
+    request(path, { ...options, method: 'DELETE' }),
 
   validated: async <S extends z.ZodType>(
     path: string,
@@ -94,4 +94,17 @@ export const api = {
     const data = await request(path, options);
     return parseResponse(data, schema);
   },
+
+  postValidated: <S extends z.ZodType>(
+    path: string,
+    body: unknown,
+    schema: S,
+    options?: ApiRequestOptions,
+  ): Promise<z.output<S>> =>
+    request(path, {
+      ...options,
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: jsonHeaders(options?.headers),
+    }).then((data) => parseResponse(data, schema)),
 };

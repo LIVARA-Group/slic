@@ -1,6 +1,6 @@
-import type { SignUpAccountRequest, SignUpAccountResponse } from '@repo/shared';
+import { type SignUpAccountRequest, signUpAccountResponseSchema } from '@repo/shared';
 import { api } from '@/api/api';
 
-export function ApiSignUpAccount(values: SignUpAccountRequest): Promise<SignUpAccountResponse> {
-  return api.post<SignUpAccountResponse>('/auth/sign-up', values);
+export function ApiSignUpAccount(values: SignUpAccountRequest) {
+  return api.postValidated('/auth/sign-up', values, signUpAccountResponseSchema);
 }

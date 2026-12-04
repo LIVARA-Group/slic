@@ -1,21 +1,19 @@
 import { toast } from '@heroui/react';
-import type {
-  SignUpAccountRequest,
-  SignUpAccountResponse,
-  VerifyRegistrationRequest,
-} from '@repo/shared';
+import type { SignUpAccountRequest, VerifyRegistrationRequest } from '@repo/shared';
 import { startRegistration } from '@simplewebauthn/browser';
 import { useMutation } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { ApiError } from '@/api/api-error';
 import { ApiSignUpAccount } from '@/api/auth/account';
 import { ApiVerifyRegistration } from '@/api/auth/passkey';
-import { router } from '@/router';
 import { queryClient } from '@/shared/lib/query-client';
 
 export function useSignUpMutation() {
+  const router = useRouter();
+
   return useMutation<void, Error, SignUpAccountRequest>({
     mutationFn: async (values) => {
-      const registration: SignUpAccountResponse = await ApiSignUpAccount(values);
+      const registration = await ApiSignUpAccount(values);
 
       const response = await startRegistration({
         optionsJSON: registration.options,
