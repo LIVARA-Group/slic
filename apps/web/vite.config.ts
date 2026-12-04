@@ -1,3 +1,5 @@
+import { fileURLToPath, URL } from 'node:url';
+
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
@@ -6,12 +8,30 @@ import { defineConfig } from 'vitest/config';
 const apiTarget = process.env.API_URL ?? 'http://localhost:3000';
 
 export default defineConfig({
-  // The router plugin must come before the React plugin.
   plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss()],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
   server: {
+    host: '0.0.0.0',
     port: 5173,
-    // Same-origin in dev, exactly like production (Caddy routes /api to the API container).
-    proxy: { '/api': { target: apiTarget, changeOrigin: true } },
+    proxy: {
+      '/api': {
+        target: apiTarget,
+        changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const clientIp = req.socket.remoteAddress;
+
+            if (clientIp) {
+              proxyReq.setHeader('X-Forwarded-For', clientIp);
+            }
+          });
+        },
+      },
+    },
   },
   build: { assetsInlineLimit: 0, sourcemap: true, target: 'es2023' },
   test: {

@@ -9,6 +9,8 @@ export const envSchema = z.object({
   /** Injected at image build time (git sha / tag). */
   APP_VERSION: z.string().default('dev'),
   DATABASE_URL: z.string().optional(),
+  WEBAUTHN_RP_ID: z.string().default('localhost'),
+  WEBAUTHN_ORIGIN: z.string().default('http://localhost:5173'),
 });
 
 export type Env = z.infer<typeof envSchema>;

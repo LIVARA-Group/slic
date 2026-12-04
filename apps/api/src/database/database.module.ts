@@ -2,8 +2,10 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { createDatabase } from '@repo/database';
 import type { Env } from '../config/env.js';
-import { DATABASE } from './database.constants.js';
+import { DATABASE, DRIZZLE } from './database.constants.js';
 import { DatabaseService } from './database.service.js';
+
+type DatabaseConnection = ReturnType<typeof createDatabase>;
 
 @Global()
 @Module({
@@ -13,7 +15,9 @@ import { DatabaseService } from './database.service.js';
       provide: DATABASE,
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => {
-        const connectionString = config.get('DATABASE_URL', { infer: true });
+        const connectionString = config.get('DATABASE_URL', {
+          infer: true,
+        });
 
         if (!connectionString) {
           throw new Error('DATABASE_URL is required');
@@ -22,8 +26,13 @@ import { DatabaseService } from './database.service.js';
         return createDatabase(connectionString);
       },
     },
+    {
+      provide: DRIZZLE,
+      inject: [DATABASE],
+      useFactory: (connection: DatabaseConnection) => connection.db,
+    },
     DatabaseService,
   ],
-  exports: [DATABASE, DatabaseService],
+  exports: [DATABASE, DRIZZLE, DatabaseService],
 })
 export class DatabaseModule {}

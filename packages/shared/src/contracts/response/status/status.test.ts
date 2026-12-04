@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { statusResponseSchema } from './status.js';
+import { statusResponseSchema } from './status.contract.js';
 
 describe('statusResponseSchema', () => {
   it('accepts a valid payload', () => {
