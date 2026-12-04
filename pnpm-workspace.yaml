@@ -6,6 +6,8 @@ packages:
 blockExoticSubdeps: true
 minimumReleaseAge: 2880 # nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age
 trustPolicy: no-downgrade
+trustPolicyExclude:
+  - "solid-js@1.9.20"
 
 # Single place for versions shared by several packages: use "catalog:" in package.json.
 catalog:
