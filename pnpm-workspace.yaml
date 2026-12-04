@@ -13,16 +13,17 @@ trustPolicyExclude:
 catalog:
   typescript: ~6.0.2
   zod: ^4.6.7
-  vite: ^8.0.0
-  vitest: ^5.1.0
-  "@vitest/coverage-v8": ^5.1.0
+  vite: ^8.4.0
+  vitest: ^5.1.2
+  "@vitest/coverage-v8": ^5.1.2
   "@types/node": ^26.6.6
-  oxlint: ^1.58.0
-  oxlint-tsgolint: ^7.0.2001
-  turbo: ^2.11.11
+  oxlint: ^1.95.0
+  oxlint-tsgolint: ^7.0.2009
+  turbo: ^2.11.13
 
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
+  minimatch: 11.0.10
 
 # Needed by `pnpm deploy` (used by the API Dockerfile) so workspace packages are copied, not linked.
 injectWorkspacePackages: true
