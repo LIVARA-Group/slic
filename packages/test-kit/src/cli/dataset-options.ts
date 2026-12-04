@@ -13,7 +13,7 @@ const APPLICABLE: Record<DatasetFamily, readonly string[]> = {
   'DS-I': ['files-per-category'],
 };
 
-const GENERIC = new Set(['family', 'seed', 'out', 'size']);
+// const GENERIC = new Set(['family', 'seed', 'out', 'size']);
 const FAMILY_OPTIONS = [
   'records',
   'nodes',
@@ -68,7 +68,7 @@ export function buildDatasetRequest(
     throw new UsageError(`--size/--dataset does not apply to ${family}`);
   }
 
-  void GENERIC;
+  // void GENERIC;
 
   const sized = (
     countName: string,
