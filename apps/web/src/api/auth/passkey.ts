@@ -1,6 +1,6 @@
-import { tokenResponseSchema, type VerifyRegistrationRequest } from '@repo/shared';
+import { type VerifyRegistrationRequest, verifyRegistrationResponseSchema } from '@repo/shared';
 import { api } from '../api';
 
 export function ApiVerifyRegistration(body: VerifyRegistrationRequest) {
-  return api.postValidated('/auth/sign-up/verify', body, tokenResponseSchema);
+  return api.postValidated('/auth/sign-up/verify', body, verifyRegistrationResponseSchema);
 }

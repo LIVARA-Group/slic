@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { SignUpAccountRequest, VerifyRegistrationRequest } from '@repo/shared';
 import type { Request, Response } from 'express';
@@ -11,12 +11,7 @@ export class AuthController {
     private readonly accountService: AccountService,
     private readonly passkeyService: PasskeyService,
     private readonly configService: ConfigService,
-  ) {}
-
-  @Get()
-  whoami() {
-    return this;
-  }
+  ) { }
 
   @Post('sign-up')
   signUp(@Body() body: SignUpAccountRequest) {

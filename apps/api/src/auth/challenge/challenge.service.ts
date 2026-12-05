@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { authChallenges, type Database } from '@repo/database';
+import {
+  type AuthChallenge,
+  authChallenges,
+  type CreateAuthChallenge,
+  type Database,
+} from '@repo/database';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { DRIZZLE } from '../../database/database.constants.js';
 
@@ -8,13 +13,13 @@ export class ChallengeStoreService {
   constructor(
     @Inject(DRIZZLE)
     private readonly database: Database,
-  ) {}
+  ) { }
 
-  async create(data: typeof authChallenges.$inferInsert) {
+  async create(data: CreateAuthChallenge) {
     await this.database.insert(authChallenges).values(data);
   }
 
-  async consume(flowId: string) {
+  async consume(flowId: AuthChallenge['flowId']) {
     const now = new Date();
 
     const [challenge] = await this.database

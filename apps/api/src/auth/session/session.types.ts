@@ -1,8 +1,18 @@
-import type { Session } from '@repo/database';
+import type { Account, Session } from '@repo/database';
 import type { Request } from 'express';
 
+export interface SessionMetadata {
+  userAgent?: string;
+  ipAddress?: string;
+}
+
+export interface CreateSessionResult {
+  session: Session;
+  token: string;
+}
+
 export interface AuthenticatedContext {
-  accountId: string;
+  accountId: Account['id'];
   session: Session;
 }
 

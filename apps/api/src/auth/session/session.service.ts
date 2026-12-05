@@ -1,34 +1,25 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, Session } from '@repo/database';
+import type { Account, Database, Session } from '@repo/database';
 import { sessions } from '@repo/database';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { DRIZZLE } from '../../database/database.constants.js';
+import type { CreateSessionResult, SessionMetadata } from './session.types.js';
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
-
-export interface SessionMetadata {
-  userAgent?: string;
-  ipAddress?: string;
-}
-
-export interface CreateSessionResult {
-  session: Session;
-  token: string;
-}
 
 @Injectable()
 export class SessionService {
   constructor(
     @Inject(DRIZZLE)
     private readonly database: Database,
-  ) {}
+  ) { }
 
   /**
    * Creates an authenticated session.
    * Only the SHA-256 hash is persisted.
    */
-  async create(accountId: string, metadata: SessionMetadata = {}): Promise<CreateSessionResult> {
+  async create(accountId: Account['id'], metadata: SessionMetadata = {}): Promise<CreateSessionResult> {
     const token = randomBytes(32).toString('base64url');
     const tokenHash = this.hashToken(token);
 
@@ -96,7 +87,7 @@ export class SessionService {
   /**
    * Revokes all active sessions belonging to an account.
    */
-  async revokeAll(accountId: string): Promise<void> {
+  async revokeAll(accountId: Account['id']): Promise<void> {
     const now = new Date();
 
     await this.database

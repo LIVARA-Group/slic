@@ -1,6 +1,7 @@
-import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  type AuthChallenge,
   accounts,
   authChallenges,
   type Database,
@@ -17,6 +18,7 @@ import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { Env } from '../../config/env.js';
 import { DRIZZLE } from '../../database/database.constants.js';
 import { ChallengeStoreService } from '../challenge/challenge.service.js';
+import { EmailVerificationService } from '../email/email-verification.service.js';
 import { RegistrationFlowService } from '../registration/registration-flow.service.js';
 import { SessionService } from '../session/session.service.js';
 
@@ -27,14 +29,17 @@ export interface RequestMetadata {
 
 @Injectable()
 export class PasskeyService {
+  private readonly logger = new Logger(PasskeyService.name);
+
   constructor(
     @Inject(DRIZZLE)
     private readonly database: Database,
     private readonly challengeStore: ChallengeStoreService,
     private readonly registrationFlow: RegistrationFlowService,
     private readonly sessionService: SessionService,
+    private readonly emailVerification: EmailVerificationService,
     private readonly config: ConfigService<Env, true>,
-  ) {}
+  ) { }
 
   async createRegistration(body: SignUpAccountRequest) {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
@@ -76,7 +81,7 @@ export class PasskeyService {
   }
 
   async verifyRegistration(
-    flowId: string,
+    flowId: AuthChallenge['flowId'],
     response: RegistrationResponseJSON,
     metadata: RequestMetadata = {},
   ): Promise<{ token: string }> {
@@ -187,6 +192,17 @@ export class PasskeyService {
       return createdAccount;
     });
 
+    // Send email-verification
+    try {
+      await this.emailVerification.send(account.id);
+    } catch (error) {
+      this.logger.error(
+        `Failed to send verification email for account ${account.id}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
+
+    // Create session.
     const { token } = await this.sessionService.create(account.id, metadata);
 
     return { token };
