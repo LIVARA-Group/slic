@@ -24,7 +24,11 @@ export class EmailVerificationService {
   }
 
   private async createToken(accountId: Account['id']): Promise<string> {
-    const account = await this.isNotVerify(accountId);
+    const account = await this.isVerified(accountId);
+
+    if (account.emailVerified) {
+      throw new BadRequestException('Email is already verified');
+    }
 
     const token = randomBytes(TOKEN_BYTES).toString('base64url');
     const tokenHash = this.hashToken(token);
@@ -51,9 +55,13 @@ export class EmailVerificationService {
     return token;
   }
 
-  async isNotVerify(accountId: Account['id']): Promise<Account> {
+  async isVerified(accountId: Account['id']): Promise<Pick<Account, 'id' | 'email' | 'emailVerified'>> {
     const [account] = await this.db
-      .select()
+      .select({
+        id: accounts.id,
+        email: accounts.email,
+        emailVerified: accounts.emailVerified,
+      })
       .from(accounts)
       .where(eq(accounts.id, accountId))
       .limit(1);
@@ -62,15 +70,16 @@ export class EmailVerificationService {
       throw new BadRequestException('Account not found');
     }
 
-    if (account.emailVerified) {
-      throw new BadRequestException('Email is already verified');
-    }
-
     return account;
   }
 
   async send(accountId: Account['id']): Promise<void> {
-    const account = await this.isNotVerify(accountId);
+    const account = await this.isVerified(accountId);
+
+    if (account.emailVerified) {
+      throw new BadRequestException('Email is already verified');
+    }
+
     const token = await this.createToken(accountId);
 
     const verificationUrl = new URL(

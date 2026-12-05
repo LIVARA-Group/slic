@@ -10,6 +10,12 @@ export class EmailVerificationController {
     private readonly emailVerification: EmailVerificationService,
   ) { }
 
+  @Get()
+  @UseGuards(SessionGuard)
+  verified(@CurrentAuth() auth: AuthenticatedRequest['auth']) {
+    return this.emailVerification.isVerified(auth.accountId)
+  }
+
   @Get(':token')
   verify(@Param('token') token: string) {
     return this.emailVerification.verify(token);
