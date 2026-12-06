@@ -1,12 +1,4 @@
-import z from 'zod';
-
-export const emailVerificationResponseSchema = z.object({
-  id: z.uuid(),
-  email: z.email(),
-  emailVerified: z.boolean(),
-});
-
-export type EmailVerificationResponse = z.infer<typeof emailVerificationResponseSchema>;
+import { z } from 'zod';
 
 export const validateVerifyTokenResponseSchema = z.object({
   valid: z.literal(true),

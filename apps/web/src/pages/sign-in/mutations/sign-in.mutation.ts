@@ -2,8 +2,8 @@ import { toast } from '@heroui/react';
 import {
   type SignInAccountRequest,
   signInAccountResponseSchema,
+  successResponseSchema,
   type VerifyAuthenticationRequest,
-  verifyAuthenticationResponseSchema,
 } from '@repo/shared';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useMutation } from '@tanstack/react-query';
@@ -32,11 +32,9 @@ export function useSignInMutation() {
         response,
       };
 
-      await api.postValidated(
-        '/auth/sign-in/verify',
-        verification,
-        verifyAuthenticationResponseSchema,
-      );
+      await api.postValidated('/auth/sign-in/verify', verification, successResponseSchema);
+
+      await queryClient.invalidateQueries();
     },
 
     onSuccess: async () => {

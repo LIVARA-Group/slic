@@ -1,8 +1,10 @@
-import { Body, Controller, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
+  AuthWhoamiResponse,
   SignInAccountRequest,
   SignUpAccountRequest,
+  SuccessResponse,
   VerifyAuthenticationRequest,
   VerifyRegistrationRequest,
 } from '@repo/shared';
@@ -10,6 +12,9 @@ import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 import type { Request, Response } from 'express';
 import { AccountService } from './account/account.service.js';
 import { PasskeyService } from './passkey/passkey.service.js';
+import { CurrentAuth } from './session/session.decorator.js';
+import { SessionGuard } from './session/session.guard.js';
+import type { AuthenticatedRequest } from './session/session.types.js';
 
 @Controller('auth')
 export class AuthController {
@@ -18,6 +23,12 @@ export class AuthController {
     private readonly passkeyService: PasskeyService,
     private readonly configService: ConfigService,
   ) {}
+
+  @Get()
+  @UseGuards(SessionGuard)
+  whoami(@CurrentAuth() auth: AuthenticatedRequest['auth']): Promise<AuthWhoamiResponse> {
+    return this.accountService.whoami(auth.accountId);
+  }
 
   @Post('sign-up')
   signUp(@Body() body: SignUpAccountRequest) {
@@ -29,7 +40,7 @@ export class AuthController {
     @Body() body: VerifyRegistrationRequest,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ) {
+  ): Promise<SuccessResponse> {
     const { token } = await this.passkeyService.verifyRegistration(body.flowId, body.response, {
       userAgent: request.headers['user-agent'],
       ipAddress: request.ip,
@@ -50,7 +61,7 @@ export class AuthController {
     @Body() body: VerifyAuthenticationRequest,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ) {
+  ): Promise<SuccessResponse> {
     const { token } = await this.passkeyService.verifyAuthentication(
       body.flowId,
       body.response as AuthenticationResponseJSON,

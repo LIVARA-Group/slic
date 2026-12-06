@@ -1,20 +1,6 @@
-import {
-  type EmailVerificationResponse,
-  emailVerificationResponseSchema,
-  type ValidateVerifyTokenResponse,
-  validateVerifyTokenResponseSchema,
-} from '@repo/shared';
+import { type ValidateVerifyTokenResponse, validateVerifyTokenResponseSchema } from '@repo/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from '../../api';
-
-export const checkEmailVerifyQueryOptions = queryOptions({
-  queryKey: ['auth', 'email-verification'],
-
-  queryFn: (): Promise<EmailVerificationResponse> =>
-    api.validated('/auth/email-verification', emailVerificationResponseSchema),
-
-  retry: false,
-});
 
 export const validateVerifyTokenQueryOptions = (token: string) =>
   queryOptions({

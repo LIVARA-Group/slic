@@ -1,13 +1,14 @@
 import { ToastProvider } from '@heroui/react';
 import type { SessionResponse } from '@repo/shared';
-import type { QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
+import { authWhoamiQueryOptions } from '@/api/queries/auth/auth';
 import { sessionQueryOptions } from '@/api/queries/auth/session';
 import { ErrorComponent } from '@/router/error';
+import { Header } from '@/shared/components/Header';
 import { NotFoundComponent } from '@/shared/components/NotFoundComponent';
 import { ServerStatusBanner } from '@/shared/components/ServerStatusBanner';
-import { ThemeSwitch } from '@/shared/components/ThemeSwitch';
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -47,13 +48,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootLayout() {
+  const { data } = useQuery(authWhoamiQueryOptions);
+
   return (
     <div className="min-h-screen bg-background text-foreground antialiased">
       <ServerStatusBanner />
 
-      <div className="fixed top-4 right-4 z-50">
-        <ThemeSwitch />
-      </div>
+      <Header data={data} />
 
       <Outlet />
 

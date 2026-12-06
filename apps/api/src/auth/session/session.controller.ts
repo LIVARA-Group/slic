@@ -1,4 +1,5 @@
 import { Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
+import type { SuccessResponse } from '@repo/shared';
 import type { Request, Response } from 'express';
 
 import { CurrentAuth } from './session.decorator.js';
@@ -23,7 +24,10 @@ export class SessionController {
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   @UseGuards(SessionGuard)
-  async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<SuccessResponse> {
     const token = request.cookies?.[SESSION_COOKIE_NAME];
 
     if (typeof token === 'string') {
@@ -48,7 +52,7 @@ export class SessionController {
   async logoutAll(
     @CurrentAuth() auth: AuthenticatedContext,
     @Res({ passthrough: true }) response: Response,
-  ) {
+  ): Promise<SuccessResponse> {
     await this.sessionService.revokeAll(auth.accountId);
 
     response.clearCookie(SESSION_COOKIE_NAME, {

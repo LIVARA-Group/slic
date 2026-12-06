@@ -1,6 +1,6 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
-import { accounts, type Database } from '@repo/database';
-import type { SignUpAccountRequest } from '@repo/shared';
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
+import { type Account, accounts, type Database } from '@repo/database';
+import type { AuthWhoamiResponse, SignUpAccountRequest } from '@repo/shared';
 import { eq, or } from 'drizzle-orm';
 import { DRIZZLE } from '../../database/database.constants.js';
 import { PasskeyService } from '../passkey/passkey.service.js';
@@ -12,6 +12,23 @@ export class AccountService {
     private readonly database: Database,
     private readonly passkeyService: PasskeyService,
   ) {}
+
+  async whoami(accountId: Account['id']): Promise<AuthWhoamiResponse> {
+    const [account] = await this.database
+      .select({
+        id: accounts.id,
+        username: accounts.username,
+        email: accounts.email,
+        emailVerified: accounts.emailVerified,
+      })
+      .from(accounts)
+      .where(eq(accounts.id, accountId))
+      .limit(1);
+
+    if (!account) throw new BadRequestException('Account not found');
+
+    return account;
+  }
 
   async signUp(body: SignUpAccountRequest) {
     const normalizedEmail = body.email.toLowerCase();
