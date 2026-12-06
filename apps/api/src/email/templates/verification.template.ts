@@ -3,10 +3,7 @@ import escapeHtml from 'escape-html';
 export function renderVerificationTemplate(verificationUrl: string): string {
   const url = new URL(verificationUrl);
 
-  if (
-    url.protocol !== 'https:' &&
-    !(url.protocol === 'http:' && url.hostname === 'localhost')
-  ) {
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) {
     throw new Error('Invalid verification URL');
   }
 

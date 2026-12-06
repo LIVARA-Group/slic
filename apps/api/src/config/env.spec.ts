@@ -1,4 +1,3 @@
-
 import { validateEnv } from './env.js';
 
 const validEnv = {
