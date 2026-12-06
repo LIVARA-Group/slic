@@ -3,7 +3,6 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Account, Database } from '@repo/database';
 import { accounts, emailVerifications } from '@repo/database';
-import type { ValidateVerifyTokenResponse } from '@repo/shared';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { DRIZZLE } from '../../database/database.constants.js';
 import { EmailService } from '../../email/email.service.js';
@@ -18,7 +17,7 @@ export class EmailVerificationService {
     private readonly db: Database,
     private readonly emailService: EmailService,
     private readonly config: ConfigService,
-  ) {}
+  ) { }
 
   private hashToken(token: string): Buffer {
     return createHash('sha256').update(token).digest();
@@ -88,26 +87,6 @@ export class EmailVerificationService {
     );
 
     await this.emailService.sendVerificationEmail(account.email, verificationUrl.toString());
-  }
-
-  async verify(token: string): Promise<ValidateVerifyTokenResponse> {
-    const [verification] = await this.db
-      .select({ id: emailVerifications.id })
-      .from(emailVerifications)
-      .where(
-        and(
-          eq(emailVerifications.tokenHash, this.hashToken(token)),
-          isNull(emailVerifications.usedAt),
-          gt(emailVerifications.expiresAt, new Date()),
-        ),
-      )
-      .limit(1);
-
-    if (!verification) {
-      throw new BadRequestException('Invalid or expired verification token');
-    }
-
-    return { valid: true };
   }
 
   async confirm(token: string): Promise<void> {

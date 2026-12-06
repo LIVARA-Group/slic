@@ -7,8 +7,8 @@ import { ThemeSwitch } from '@/shared/components/ThemeSwitch';
 
 const navigation = [
   { label: 'Home', to: '/' },
-  { label: 'Registration', to: '/sign-in' },
-  { label: 'Authorization', to: '/sign-up' },
+  { label: 'Registration', to: '/sign-up' },
+  { label: 'Authorization', to: '/sign-in' },
 ] as const;
 
 const accountNavigation = [

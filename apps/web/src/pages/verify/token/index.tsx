@@ -1,43 +1,38 @@
-import { toast } from '@heroui/react';
-import { Check } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ApiError } from '@/api/api-error';
-import { useConfirmVerificationMutation } from './mutations/confirm-verification.mutation';
+import { authWhoamiQueryOptions } from '@/api/queries/auth/auth';
+import { AuthCard } from '@/shared/ui/auth/AuthCard';
+import { AuthLayout } from '@/shared/ui/auth/AuthLayout';
+import { VerificationAction } from './components/VerificationAction';
+import { VerificationStatus } from './components/VerificationStatus';
+import { useAutoConfirmVerification } from './hooks/useAutoConfirmVerification';
+import type { VerificationStatusType } from './lib/verification-status';
 
 interface Props {
   token: string;
 }
 
 export function ConfirmVerificationPage({ token }: Props) {
-  const { mutateAsync, isSuccess } = useConfirmVerificationMutation(token);
-  const executed = useRef(false);
+  const { data } = useQuery(authWhoamiQueryOptions);
 
-  useEffect(() => {
-    if (executed.current) return;
+  const { isSuccess, isError, error } = useAutoConfirmVerification(token);
 
-    executed.current = true;
+  const status: VerificationStatusType = isSuccess ? 'success' : isError ? 'error' : 'pending';
 
-    toast.promise(mutateAsync(), {
-      loading: 'Verifying your email...',
-      success: 'Your email address has been confirmed.',
-      error: (error) =>
-        error instanceof ApiError ? error.message : 'Failed to confirm email address.',
-    });
-  }, [mutateAsync]);
+  const errorMessage =
+    error instanceof ApiError
+      ? error.message
+      : 'Your verification link may have expired or already been used.';
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      {isSuccess && (
-        <div className="space-y-4 text-center">
-          <Check className="mx-auto size-10 text-success" />
+    <AuthLayout>
+      <AuthCard>
+        <div className="flex flex-col gap-5">
+          <VerificationStatus status={status} errorMessage={errorMessage} />
 
-          <h1 className="text-2xl font-semibold">Email verified</h1>
-
-          <p className="text-sm text-default-500">
-            Your email has been verified. You can close this window.
-          </p>
+          {!data && status !== 'pending' && <VerificationAction status={status} />}
         </div>
-      )}
-    </main>
+      </AuthCard>
+    </AuthLayout>
   );
 }

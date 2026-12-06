@@ -1,15 +1,21 @@
-import { Button, FieldError, Input, Label, TextField } from '@heroui/react';
-import { type SignInAccountRequest, signInAccountRequestSchema } from '@repo/shared';
+import {
+  Button,
+  FieldError,
+  Input,
+  Label,
+  TextField,
+} from '@heroui/react';
+import {
+  type SignInAccountRequest,
+  signInAccountRequestSchema,
+} from '@repo/shared';
 import { useForm } from '@tanstack/react-form';
-import type { UseMutateFunction } from '@tanstack/react-query';
-import { KeyRoundIcon } from 'lucide-react';
+import { ArrowRight, Fingerprint } from 'lucide-react';
+import { useSignInMutation } from '../mutations/sign-in.mutation';
 
-interface Props {
-  mutate: UseMutateFunction<unknown, Error, SignInAccountRequest>;
-  isPending: boolean;
-}
+export function SignInForm() {
+  const { mutate, isPending } = useSignInMutation();
 
-export function SignInForm({ mutate, isPending }: Props) {
   const form = useForm({
     defaultValues: {
       username: '',
@@ -45,7 +51,7 @@ export function SignInForm({ mutate, isPending }: Props) {
         event.preventDefault();
         void form.handleSubmit();
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       noValidate
     >
       <form.Field name="username">
@@ -58,15 +64,29 @@ export function SignInForm({ mutate, isPending }: Props) {
             onChange={field.handleChange}
           >
             <Label>Username</Label>
-            <Input placeholder="johndoe" autoComplete="username" />
-            <FieldError>{field.state.meta.errors.map(getErrorMessage).join(', ')}</FieldError>
+
+            <Input
+              placeholder="Enter your username"
+              autoComplete="username"
+              className="h-11"
+            />
+
+            <FieldError>
+              {field.state.meta.errors.map(getErrorMessage).join(', ')}
+            </FieldError>
           </TextField>
         )}
       </form.Field>
 
-      <Button type="submit" variant="primary" isPending={isPending} className="mt-2 w-full gap-2">
-        <KeyRoundIcon className="size-4" />
-        Sign in with Passkey
+      <Button
+        type="submit"
+        variant="primary"
+        isPending={isPending}
+        className="h-12 w-full gap-2 font-medium"
+      >
+        <Fingerprint className="size-5" />
+        Continue with passkey
+        <ArrowRight className="ml-auto size-4" />
       </Button>
     </form>
   );

@@ -1,33 +1,33 @@
-import { Card, Separator } from '@heroui/react';
-
-import { Link } from '@tanstack/react-router';
+import { Separator } from '@heroui/react';
+import { AuthCard } from '@/shared/ui/auth/AuthCard';
+import { AuthDivider } from '@/shared/ui/auth/AuthDivider';
+import { AuthLayout } from '@/shared/ui/auth/AuthLayout';
+import { AuthSecurityNotice } from '@/shared/ui/auth/AuthSecurityNotice';
+import { SignUpFooter } from './components/SignUpFooter';
 import { SignUpForm } from './components/SignUpForm';
+import { SignUpHeader } from './components/SignUpHeader';
 import { useSignUpMutation } from './mutations/sign-up.mutation';
 
 export function SignUpPage() {
   const { mutate, isPending } = useSignUpMutation();
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 shadow-medium">
-        <div className="flex flex-col gap-1 pb-4">
-          <h1 className="text-xl font-bold tracking-tight">Create your account</h1>
-          <p className="text-sm text-foreground">
-            Fast, secure signup with biometric or device passkeys.
-          </p>
+    <AuthLayout>
+      <AuthCard>
+        <div className="flex flex-col gap-5">
+          <SignUpHeader />
+
+          <SignUpForm mutate={mutate} isPending={isPending} />
+
+          <AuthDivider label="SECURE REGISTRATION" />
+
+          <AuthSecurityNotice description="Register with your device's biometrics or security key. Your private key is never shared with SLIC." />
+
+          <Separator />
+
+          <SignUpFooter />
         </div>
-
-        <SignUpForm mutate={mutate} isPending={isPending} />
-
-        <Separator className="my-3" />
-
-        <p className="text-center text-xs text-foreground">
-          Already have an account?{' '}
-          <Link to="/sign-in" className="font-medium text-foreground hover:underline">
-            Log in
-          </Link>
-        </p>
-      </Card>
-    </main>
+      </AuthCard>
+    </AuthLayout>
   );
 }

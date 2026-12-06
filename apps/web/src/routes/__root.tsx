@@ -17,20 +17,20 @@ export interface RouterContext {
 
 const Devtools = import.meta.env.DEV
   ? lazy(async () => {
-      const [{ TanStackRouterDevtools }, { ReactQueryDevtools }] = await Promise.all([
-        import('@tanstack/react-router-devtools'),
-        import('@tanstack/react-query-devtools'),
-      ]);
+    const [{ TanStackRouterDevtools }, { ReactQueryDevtools }] = await Promise.all([
+      import('@tanstack/react-router-devtools'),
+      import('@tanstack/react-query-devtools'),
+    ]);
 
-      return {
-        default: () => (
-          <>
-            <TanStackRouterDevtools position="bottom-right" />
-            <ReactQueryDevtools buttonPosition="bottom-left" />
-          </>
-        ),
-      };
-    })
+    return {
+      default: () => (
+        <>
+          <TanStackRouterDevtools position="bottom-right" />
+          <ReactQueryDevtools buttonPosition="bottom-left" />
+        </>
+      ),
+    };
+  })
   : () => null;
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -51,12 +51,14 @@ function RootLayout() {
   const { data } = useQuery(authWhoamiQueryOptions);
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
       <ServerStatusBanner />
 
       <Header data={data} />
 
-      <Outlet />
+      <main className="flex min-h-0 flex-1 flex-col">
+        <Outlet />
+      </main>
 
       <ToastProvider placement="top" />
 
