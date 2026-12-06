@@ -7,9 +7,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#039;');
 }
 
-export function renderVerificationTemplate(
-  verificationUrl: string,
-): string {
+export function renderVerificationTemplate(verificationUrl: string): string {
   const safeUrl = escapeHtml(verificationUrl);
 
   return `

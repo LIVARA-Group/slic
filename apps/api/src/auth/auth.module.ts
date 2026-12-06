@@ -3,6 +3,7 @@ import { EmailModule } from '../email/email.module.js';
 import { AccountService } from './account/account.service.js';
 import { AuthController } from './auth.controller.js';
 import { ChallengeStoreService } from './challenge/challenge.service.js';
+import { EmailVerificationController } from './email/email.verification.controller.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
 import { PasskeyService } from './passkey/passkey.service.js';
 import { RecoveryController } from './recovery/recovery.controller.js';
@@ -14,7 +15,7 @@ import { SessionService } from './session/session.service.js';
 
 @Module({
   imports: [EmailModule],
-  controllers: [AuthController, RecoveryController, SessionController],
+  controllers: [AuthController, RecoveryController, SessionController, EmailVerificationController],
   providers: [
     AccountService,
     PasskeyService,
@@ -27,4 +28,4 @@ import { SessionService } from './session/session.service.js';
   ],
   exports: [SessionService, SessionGuard, EmailVerificationService],
 })
-export class AuthModule { }
+export class AuthModule {}

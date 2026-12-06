@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Account, Database } from '@repo/database';
 import { accounts, emailVerifications } from '@repo/database';
+import type { ValidateVerifyTokenResponse } from '@repo/shared';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { DRIZZLE } from '../../database/database.constants.js';
 import { EmailService } from '../../email/email.service.js';
@@ -17,7 +18,7 @@ export class EmailVerificationService {
     private readonly db: Database,
     private readonly emailService: EmailService,
     private readonly config: ConfigService,
-  ) { }
+  ) {}
 
   private hashToken(token: string): Buffer {
     return createHash('sha256').update(token).digest();
@@ -39,10 +40,7 @@ export class EmailVerificationService {
         .update(emailVerifications)
         .set({ usedAt: now })
         .where(
-          and(
-            eq(emailVerifications.accountId, account.id),
-            isNull(emailVerifications.usedAt),
-          ),
+          and(eq(emailVerifications.accountId, account.id), isNull(emailVerifications.usedAt)),
         );
 
       await tx.insert(emailVerifications).values({
@@ -55,7 +53,9 @@ export class EmailVerificationService {
     return token;
   }
 
-  async isVerified(accountId: Account['id']): Promise<Pick<Account, 'id' | 'email' | 'emailVerified'>> {
+  async isVerified(
+    accountId: Account['id'],
+  ): Promise<Pick<Account, 'id' | 'email' | 'emailVerified'>> {
     const [account] = await this.db
       .select({
         id: accounts.id,
@@ -83,17 +83,14 @@ export class EmailVerificationService {
     const token = await this.createToken(accountId);
 
     const verificationUrl = new URL(
-      `/auth/email/verify/${token}`,
+      `/verify/${token}`,
       this.config.getOrThrow<string>('CORS_ORIGIN'),
     );
 
-    await this.emailService.sendVerificationEmail(
-      account.email,
-      verificationUrl.toString(),
-    );
+    await this.emailService.sendVerificationEmail(account.email, verificationUrl.toString());
   }
 
-  async verify(token: string): Promise<void> {
+  async verify(token: string): Promise<ValidateVerifyTokenResponse> {
     const [verification] = await this.db
       .select({ id: emailVerifications.id })
       .from(emailVerifications)
@@ -109,6 +106,8 @@ export class EmailVerificationService {
     if (!verification) {
       throw new BadRequestException('Invalid or expired verification token');
     }
+
+    return { valid: true };
   }
 
   async confirm(token: string): Promise<void> {

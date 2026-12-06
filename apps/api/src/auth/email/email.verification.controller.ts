@@ -6,14 +6,12 @@ import { EmailVerificationService } from './email-verification.service.js';
 
 @Controller('auth/email-verification')
 export class EmailVerificationController {
-  constructor(
-    private readonly emailVerification: EmailVerificationService,
-  ) { }
+  constructor(private readonly emailVerification: EmailVerificationService) {}
 
   @Get()
   @UseGuards(SessionGuard)
   verified(@CurrentAuth() auth: AuthenticatedRequest['auth']) {
-    return this.emailVerification.isVerified(auth.accountId)
+    return this.emailVerification.isVerified(auth.accountId);
   }
 
   @Get(':token')

@@ -39,7 +39,7 @@ export class PasskeyService {
     private readonly sessionService: SessionService,
     private readonly emailVerification: EmailVerificationService,
     private readonly config: ConfigService<Env, true>,
-  ) { }
+  ) {}
 
   async createRegistration(body: SignUpAccountRequest) {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {

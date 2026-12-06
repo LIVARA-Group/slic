@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 import { renderVerificationTemplate } from './templates/verification.template.js';
@@ -19,10 +15,7 @@ export class EmailService {
     this.from = config.getOrThrow<string>('MAIL_FROM');
   }
 
-  async sendVerificationEmail(
-    email: string,
-    verificationUrl: string,
-  ): Promise<void> {
+  async sendVerificationEmail(email: string, verificationUrl: string): Promise<void> {
     const { error } = await this.resend.emails.send({
       from: this.from,
       to: [email],

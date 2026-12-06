@@ -23,4 +23,4 @@ const envPath = fileURLToPath(new URL('../../../.env', import.meta.url));
     AuthModule,
   ],
 })
-export class AppModule { }
+export class AppModule {}

@@ -13,7 +13,7 @@ export class ChallengeStoreService {
   constructor(
     @Inject(DRIZZLE)
     private readonly database: Database,
-  ) { }
+  ) {}
 
   async create(data: CreateAuthChallenge) {
     await this.database.insert(authChallenges).values(data);

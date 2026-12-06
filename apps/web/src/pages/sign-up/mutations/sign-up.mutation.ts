@@ -1,11 +1,15 @@
 import { toast } from '@heroui/react';
-import type { SignUpAccountRequest, VerifyRegistrationRequest } from '@repo/shared';
+import {
+  type SignUpAccountRequest,
+  signUpAccountResponseSchema,
+  type VerifyRegistrationRequest,
+  verifyRegistrationResponseSchema,
+} from '@repo/shared';
 import { startRegistration } from '@simplewebauthn/browser';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import { api } from '@/api/api';
 import { ApiError } from '@/api/api-error';
-import { ApiSignUpAccount } from '@/api/auth/account';
-import { ApiVerifyRegistration } from '@/api/auth/passkey';
 import { queryClient } from '@/shared/lib/query-client';
 
 export function useSignUpMutation() {
@@ -13,7 +17,11 @@ export function useSignUpMutation() {
 
   return useMutation<void, Error, SignUpAccountRequest>({
     mutationFn: async (values) => {
-      const registration = await ApiSignUpAccount(values);
+      const registration = await api.postValidated(
+        '/auth/sign-up',
+        values,
+        signUpAccountResponseSchema,
+      );
 
       const response = await startRegistration({
         optionsJSON: registration.options,
@@ -24,7 +32,11 @@ export function useSignUpMutation() {
         response,
       };
 
-      await ApiVerifyRegistration(verification);
+      await api.postValidated(
+        '/auth/sign-up/verify',
+        verification,
+        verifyRegistrationResponseSchema,
+      );
     },
 
     onSuccess: async () => {

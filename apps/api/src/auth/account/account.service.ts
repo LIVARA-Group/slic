@@ -11,7 +11,7 @@ export class AccountService {
     @Inject(DRIZZLE)
     private readonly database: Database,
     private readonly passkeyService: PasskeyService,
-  ) { }
+  ) {}
 
   async signUp(body: SignUpAccountRequest) {
     const normalizedEmail = body.email.toLowerCase();

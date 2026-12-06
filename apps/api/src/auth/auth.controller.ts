@@ -11,7 +11,7 @@ export class AuthController {
     private readonly accountService: AccountService,
     private readonly passkeyService: PasskeyService,
     private readonly configService: ConfigService,
-  ) { }
+  ) {}
 
   @Post('sign-up')
   signUp(@Body() body: SignUpAccountRequest) {

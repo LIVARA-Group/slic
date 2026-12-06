@@ -13,13 +13,16 @@ export class SessionService {
   constructor(
     @Inject(DRIZZLE)
     private readonly database: Database,
-  ) { }
+  ) {}
 
   /**
    * Creates an authenticated session.
    * Only the SHA-256 hash is persisted.
    */
-  async create(accountId: Account['id'], metadata: SessionMetadata = {}): Promise<CreateSessionResult> {
+  async create(
+    accountId: Account['id'],
+    metadata: SessionMetadata = {},
+  ): Promise<CreateSessionResult> {
     const token = randomBytes(32).toString('base64url');
     const tokenHash = this.hashToken(token);
 
