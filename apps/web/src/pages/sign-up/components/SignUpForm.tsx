@@ -59,14 +59,8 @@ export function SignUpForm({ mutate, isPending }: Props) {
             onChange={field.handleChange}
           >
             <Label>Username</Label>
-            <Input
-              placeholder="johndoe"
-              autoComplete="username"
-              className="h-11"
-            />
-            <FieldError>
-              {field.state.meta.errors.map(getErrorMessage).join(', ')}
-            </FieldError>
+            <Input placeholder="johndoe" autoComplete="username" className="h-11" />
+            <FieldError>{field.state.meta.errors.map(getErrorMessage).join(', ')}</FieldError>
           </TextField>
         )}
       </form.Field>
@@ -82,14 +76,8 @@ export function SignUpForm({ mutate, isPending }: Props) {
             onChange={field.handleChange}
           >
             <Label>Email address</Label>
-            <Input
-              placeholder="you@example.com"
-              autoComplete="email"
-              className="h-11"
-            />
-            <FieldError>
-              {field.state.meta.errors.map(getErrorMessage).join(', ')}
-            </FieldError>
+            <Input placeholder="you@example.com" autoComplete="email" className="h-11" />
+            <FieldError>{field.state.meta.errors.map(getErrorMessage).join(', ')}</FieldError>
           </TextField>
         )}
       </form.Field>

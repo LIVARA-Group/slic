@@ -17,7 +17,7 @@ export class EmailVerificationService {
     private readonly db: Database,
     private readonly emailService: EmailService,
     private readonly config: ConfigService,
-  ) { }
+  ) {}
 
   private hashToken(token: string): Buffer {
     return createHash('sha256').update(token).digest();

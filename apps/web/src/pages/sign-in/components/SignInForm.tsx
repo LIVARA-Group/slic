@@ -1,14 +1,5 @@
-import {
-  Button,
-  FieldError,
-  Input,
-  Label,
-  TextField,
-} from '@heroui/react';
-import {
-  type SignInAccountRequest,
-  signInAccountRequestSchema,
-} from '@repo/shared';
+import { Button, FieldError, Input, Label, TextField } from '@heroui/react';
+import { type SignInAccountRequest, signInAccountRequestSchema } from '@repo/shared';
 import { useForm } from '@tanstack/react-form';
 import { ArrowRight, Fingerprint } from 'lucide-react';
 import { useSignInMutation } from '../mutations/sign-in.mutation';
@@ -65,15 +56,9 @@ export function SignInForm() {
           >
             <Label>Username</Label>
 
-            <Input
-              placeholder="Enter your username"
-              autoComplete="username"
-              className="h-11"
-            />
+            <Input placeholder="Enter your username" autoComplete="username" className="h-11" />
 
-            <FieldError>
-              {field.state.meta.errors.map(getErrorMessage).join(', ')}
-            </FieldError>
+            <FieldError>{field.state.meta.errors.map(getErrorMessage).join(', ')}</FieldError>
           </TextField>
         )}
       </form.Field>

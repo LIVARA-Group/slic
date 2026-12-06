@@ -16,9 +16,7 @@ export function useAutoConfirmVerification(token: string) {
       loading: 'Verifying your email...',
       success: 'Your email address has been confirmed.',
       error: (error) =>
-        error instanceof ApiError
-          ? error.message
-          : 'Failed to confirm email address.',
+        error instanceof ApiError ? error.message : 'Failed to confirm email address.',
     });
   }, [token, mutation.mutateAsync]);
 

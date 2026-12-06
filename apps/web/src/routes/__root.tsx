@@ -17,20 +17,20 @@ export interface RouterContext {
 
 const Devtools = import.meta.env.DEV
   ? lazy(async () => {
-    const [{ TanStackRouterDevtools }, { ReactQueryDevtools }] = await Promise.all([
-      import('@tanstack/react-router-devtools'),
-      import('@tanstack/react-query-devtools'),
-    ]);
+      const [{ TanStackRouterDevtools }, { ReactQueryDevtools }] = await Promise.all([
+        import('@tanstack/react-router-devtools'),
+        import('@tanstack/react-query-devtools'),
+      ]);
 
-    return {
-      default: () => (
-        <>
-          <TanStackRouterDevtools position="bottom-right" />
-          <ReactQueryDevtools buttonPosition="bottom-left" />
-        </>
-      ),
-    };
-  })
+      return {
+        default: () => (
+          <>
+            <TanStackRouterDevtools position="bottom-right" />
+            <ReactQueryDevtools buttonPosition="bottom-left" />
+          </>
+        ),
+      };
+    })
   : () => null;
 
 export const Route = createRootRouteWithContext<RouterContext>()({

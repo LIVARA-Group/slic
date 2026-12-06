@@ -8,9 +8,7 @@ export function SignInHeader() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Welcome back
-        </h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
 
         <p className="text-sm leading-relaxed text-muted">
           Your thoughts, ideas, and knowledge are waiting for you.
