@@ -16,9 +16,7 @@ describe('API (e2e)', () => {
   });
 
   afterAll(async () => {
-    console.log('[E2E] Closing Nest application');
     await app?.close();
-    console.log('[E2E] Nest application closed');
   });
 
   it('GET /api/health/live -> 200', async () => {
