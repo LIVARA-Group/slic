@@ -56,7 +56,12 @@ export function SignInForm() {
           >
             <Label>Username</Label>
 
-            <Input placeholder="Enter your username" autoComplete="username" className="h-11" />
+            <Input
+              id={field.name}
+              placeholder="Enter your username"
+              autoComplete="username"
+              className="h-11"
+            />
 
             <FieldError>{field.state.meta.errors.map(getErrorMessage).join(', ')}</FieldError>
           </TextField>

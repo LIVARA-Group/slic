@@ -6,6 +6,23 @@
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono";
 
+/* SLIC accessibility overrides */
+@layer theme {
+  :root {
+    /* Darker accent for WCAG AA contrast with light foreground */
+    --accent: oklch(0.5 0.195 253.83);
+  }
+
+  :root:not(.dark):not([data-theme="dark"]),
+  .light,
+  .default,
+  [data-theme="light"],
+  [data-theme="default"] {
+    /* Muted text: improve contrast on light surfaces */
+    --muted: oklch(0.5 0.0138 285.94);
+  }
+}
+
 /* Dark mode variant for Tailwind */
 @custom-variant dark (&:where(.dark, .dark *));
 

@@ -18,12 +18,18 @@ test.describe('Sign-up page', () => {
   test('renders the registration form', async ({ page }) => {
     await page.goto('/sign-up');
 
-    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Create your account' }),
+    ).toBeVisible();
 
     await expect(page.getByRole('textbox', { name: 'Username' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
 
-    await expect(page.getByRole('button', { name: 'Register with Passkey' })).toBeVisible();
+    await expect(page.locator('form')).toBeVisible();
+
+    await expect(
+      page.getByRole('button', { name: 'Create account with passkey' }),
+    ).toBeVisible();
   });
 
   test('has no WCAG 2.1 A/AA accessibility violations', async ({ page }) => {
