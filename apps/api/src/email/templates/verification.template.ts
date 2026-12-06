@@ -1,14 +1,16 @@
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
+import escapeHtml from 'escape-html';
 
 export function renderVerificationTemplate(verificationUrl: string): string {
-  const safeUrl = escapeHtml(verificationUrl);
+  const url = new URL(verificationUrl);
+
+  if (
+    url.protocol !== 'https:' &&
+    !(url.protocol === 'http:' && url.hostname === 'localhost')
+  ) {
+    throw new Error('Invalid verification URL');
+  }
+
+  const safeUrl = escapeHtml(url.toString());
 
   return `
     <!DOCTYPE html>
