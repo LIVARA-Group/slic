@@ -14,7 +14,7 @@ export class DatabaseService implements OnModuleInit, OnApplicationShutdown {
   constructor(
     @Inject(DATABASE)
     private readonly connection: DatabaseConnection,
-  ) { }
+  ) {}
 
   get database(): Database {
     return this.connection.db;
