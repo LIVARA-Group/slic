@@ -59,19 +59,12 @@ export function SignInForm({ mutate, isPending }: Props) {
           >
             <Label>Username</Label>
             <Input placeholder="johndoe" autoComplete="username" />
-            <FieldError>
-              {field.state.meta.errors.map(getErrorMessage).join(', ')}
-            </FieldError>
+            <FieldError>{field.state.meta.errors.map(getErrorMessage).join(', ')}</FieldError>
           </TextField>
         )}
       </form.Field>
 
-      <Button
-        type="submit"
-        variant="primary"
-        isPending={isPending}
-        className="mt-2 w-full gap-2"
-      >
+      <Button type="submit" variant="primary" isPending={isPending} className="mt-2 w-full gap-2">
         <KeyRoundIcon className="size-4" />
         Sign in with Passkey
       </Button>

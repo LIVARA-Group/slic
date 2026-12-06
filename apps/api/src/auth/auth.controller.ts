@@ -1,11 +1,4 @@
-
-import {
-  Body,
-  Controller,
-  Post,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { Body, Controller, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
   SignInAccountRequest,
@@ -24,7 +17,7 @@ export class AuthController {
     private readonly accountService: AccountService,
     private readonly passkeyService: PasskeyService,
     private readonly configService: ConfigService,
-  ) { }
+  ) {}
 
   @Post('sign-up')
   signUp(@Body() body: SignUpAccountRequest) {
@@ -37,14 +30,10 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const { token } = await this.passkeyService.verifyRegistration(
-      body.flowId,
-      body.response,
-      {
-        userAgent: request.headers['user-agent'],
-        ipAddress: request.ip,
-      },
-    );
+    const { token } = await this.passkeyService.verifyRegistration(body.flowId, body.response, {
+      userAgent: request.headers['user-agent'],
+      ipAddress: request.ip,
+    });
 
     this.setSessionCookie(response, token);
 
@@ -76,10 +65,7 @@ export class AuthController {
     return { success: true };
   }
 
-  private setSessionCookie(
-    response: Response,
-    token: string,
-  ): void {
+  private setSessionCookie(response: Response, token: string): void {
     response.cookie('session', token, {
       httpOnly: true,
       secure:

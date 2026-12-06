@@ -11,9 +11,7 @@ export function SignInPage() {
       <Card className="w-full max-w-md p-6 shadow-medium">
         <div className="flex flex-col gap-1 pb-4">
           <h1 className="text-xl font-bold tracking-tight">Welcome back</h1>
-          <p className="text-sm text-foreground">
-            Sign in securely with your passkey.
-          </p>
+          <p className="text-sm text-foreground">Sign in securely with your passkey.</p>
         </div>
 
         <SignInForm mutate={mutate} isPending={isPending} />
@@ -22,10 +20,7 @@ export function SignInPage() {
 
         <p className="text-center text-xs text-foreground">
           Don&apos;t have an account?{' '}
-          <Link
-            to="/sign-up"
-            className="font-medium text-foreground hover:underline"
-          >
+          <Link to="/sign-up" className="font-medium text-foreground hover:underline">
             Create an account
           </Link>
         </p>

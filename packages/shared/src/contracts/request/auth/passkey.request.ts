@@ -1,5 +1,5 @@
-import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
-import z from "zod";
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
+import z from 'zod';
 
 export const verifyRegistrationRequestSchema = z.object({
   flowId: z.uuid(),
