@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@heroui/styles";
 @import "tw-animate-css";
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono";
@@ -18,7 +19,7 @@
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0 0 0);
-  --muted: oklch(0.97 0 0);
+  --muted: oklch(0.205 0 0);
   --muted-foreground: oklch(0.475 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0 0 0);
@@ -62,7 +63,7 @@
   --primary-foreground: oklch(0 0 0);
   --secondary: oklch(0.205 0 0);
   --secondary-foreground: oklch(1 0 0);
-  --muted: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.699 0 0);
   --accent: oklch(0.205 0 0);
   --accent-foreground: oklch(1 0 0);
@@ -218,64 +219,16 @@
     *,
     *::before,
     *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: Required for reduced-motion accessibility overrides. */
       animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: Required for reduced-motion accessibility overrides. */
       animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: Required for reduced-motion accessibility overrides. */
       transition-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: Required for reduced-motion accessibility overrides. */
       scroll-behavior: auto !important;
     }
   }
-}
-
-.skip-link {
-  position: absolute;
-  z-index: 10;
-  top: -4rem;
-  left: 1rem;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  padding: 0.75rem 1rem;
-}
-
-.skip-link:focus {
-  top: 1rem;
-}
-
-.site-header {
-  display: flex;
-  min-height: 4.5rem;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border);
-  padding-inline: max(1.5rem, calc((100vw - 80rem) / 2));
-}
-
-.brand {
-  color: var(--foreground);
-  font-size: 1rem;
-  font-weight: 750;
-  letter-spacing: 0.18em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.site-nav {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-}
-
-.site-nav a {
-  border-bottom: 1px solid transparent;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  text-decoration: none;
-  transition: color var(--default-transition-duration) var(--ease-swiss);
-}
-
-.site-nav a:hover,
-.site-nav a[aria-current="page"] {
-  border-bottom-color: var(--brand);
-  color: var(--foreground);
 }
 
 main {
@@ -302,32 +255,6 @@ p {
   max-width: 68ch;
 }
 
-.steps {
-  margin: 2rem 0 0;
-  border-top: 1px solid var(--border);
-  list-style: none;
-  padding: 0;
-  counter-reset: step;
-}
-
-.steps li {
-  display: grid;
-  min-height: 4.5rem;
-  align-items: center;
-  border-bottom: 1px solid var(--border);
-  color: var(--muted-foreground);
-  gap: 1rem;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  counter-increment: step;
-}
-
-.steps li::before {
-  color: var(--brand-text);
-  content: counter(step, decimal-leading-zero);
-  font-family: var(--font-mono);
-  font-size: var(--text-caption);
-}
-
 code {
   background: var(--secondary);
   padding: 0.15rem 0.35rem;
@@ -335,43 +262,9 @@ code {
   font-size: 0.875em;
 }
 
-a:not(.brand, .site-nav a) {
+a {
   text-decoration-color: var(--brand);
   text-underline-offset: 0.2em;
-}
-
-.facts {
-  margin: 1.5rem 0;
-  border-top: 1px solid var(--border);
-}
-
-.facts div {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid var(--border);
-  padding: 0.85rem 0;
-}
-
-.facts dt {
-  color: var(--muted-foreground);
-}
-
-.facts dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.notice {
-  border: 1px solid var(--destructive);
-  background: var(--destructive-subtle);
-  padding: 1rem 1.25rem;
-}
-
-.notice p {
-  margin-block: 0.25rem;
 }
 
 button {
@@ -401,24 +294,7 @@ button:disabled {
 }
 
 @media (max-width: 600px) {
-  .site-header {
-    min-height: 4rem;
-    padding-inline: 1rem;
-  }
-
-  .site-nav {
-    gap: 0.9rem;
-  }
-
   main {
     width: min(100% - 2rem, 64rem);
-  }
-
-  .steps li {
-    padding-block: 0.8rem;
-  }
-
-  .facts div {
-    align-items: flex-start;
   }
 }
