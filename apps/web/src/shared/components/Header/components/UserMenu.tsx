@@ -1,0 +1,109 @@
+import type { AuthWhoamiResponse } from '@repo/shared';
+import { Check, ChevronDown, LogOut, TriangleAlert } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useLogoutSessionMutation } from '@/api/mutations/logout-session.mutation';
+
+import { focusRing } from '../constants';
+
+function UserAvatar({ username, className }: { username: string; className: string }) {
+  const initial = username.trim().charAt(0).toUpperCase() || '?';
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background ${className}`}
+    >
+      {initial}
+    </span>
+  );
+}
+
+export function UserMenu({ user }: { user: AuthWhoamiResponse }) {
+  const { mutate } = useLogoutSessionMutation();
+
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-label={`Account menu for ${user.username}`}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+        className={`inline-flex h-9 items-center gap-2 rounded-full border border-default-200 py-1 pl-1 pr-3 text-sm font-medium transition-colors hover:bg-default-100 ${focusRing} ${open ? 'bg-default-100' : ''}`}
+      >
+        <UserAvatar username={user.username} className="size-7 text-xs" />
+        <span className="hidden max-w-30 truncate sm:inline">{user.username}</span>
+        <ChevronDown
+          className={`size-3.5 text-muted transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      <div
+        id={panelId}
+        aria-hidden={!open}
+        className={`absolute right-0 top-full z-50 mt-3 w-72 rounded-2xl border border-default-200 bg-background p-2 shadow-2xl shadow-black/30 transition-[opacity,transform,visibility] duration-150 motion-reduce:transition-none ${open ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-1 opacity-0'}`}
+      >
+        <div className="flex items-center gap-3 p-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-foreground">{user.username}</p>
+            <p className="truncate text-xs text-muted">{user.email}</p>
+          </div>
+        </div>
+
+        <p
+          className={`mx-3 mb-2 inline-flex items-center gap-1.5 text-xs ${user.emailVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}
+        >
+          {user.emailVerified ? (
+            <>
+              <Check className="size-3.5" />
+              Email verified
+            </>
+          ) : (
+            <>
+              <TriangleAlert className="size-3.5" />
+              Email not verified
+            </>
+          )}
+        </p>
+
+        <div className="my-1 border-t border-default-200" />
+
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            mutate();
+          }}
+          className={`flex w-full text-danger items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-default-100 ${focusRing}`}
+        >
+          <LogOut className="size-4" />
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+}

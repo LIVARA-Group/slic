@@ -48,13 +48,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootLayout() {
-  const { data } = useQuery(authWhoamiQueryOptions);
+  const { data, isPending } = useQuery(authWhoamiQueryOptions);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
       <ServerStatusBanner />
 
-      <Header data={data} />
+      <Header data={data} isLoading={isPending} />
 
       <main className="flex min-h-0 flex-1 flex-col">
         <Outlet />
