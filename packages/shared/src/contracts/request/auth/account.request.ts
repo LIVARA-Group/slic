@@ -1,4 +1,3 @@
-import type { RegistrationResponseJSON } from '@simplewebauthn/server';
 import { z } from 'zod';
 
 export const signUpAccountRequestSchema = z.object({
@@ -8,12 +7,9 @@ export const signUpAccountRequestSchema = z.object({
 
 export type SignUpAccountRequest = z.infer<typeof signUpAccountRequestSchema>;
 
-export const verifyRegistrationRequestSchema = z.object({
-  flowId: z.uuid(),
-  response: z.custom<RegistrationResponseJSON>(
-    (value) => typeof value === 'object' && value !== null,
-    'Invalid WebAuthn registration response',
-  ),
+
+export const signInAccountRequestSchema = z.object({
+  username: z.string().min(3).max(32),
 });
 
-export type VerifyRegistrationRequest = z.infer<typeof verifyRegistrationRequestSchema>;
+export type SignInAccountRequest = z.infer<typeof signInAccountRequestSchema>;

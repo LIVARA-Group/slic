@@ -1,3 +1,4 @@
+
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type AuthChallenge,
@@ -13,22 +14,27 @@ export class ChallengeStoreService {
   constructor(
     @Inject(DRIZZLE)
     private readonly database: Database,
-  ) {}
+  ) { }
 
   async create(data: CreateAuthChallenge) {
     await this.database.insert(authChallenges).values(data);
   }
 
-  async consume(flowId: AuthChallenge['flowId']) {
+  async consume(
+    flowId: AuthChallenge['flowId'],
+    purpose: AuthChallenge['purpose'] = 'registration',
+  ) {
     const now = new Date();
 
     const [challenge] = await this.database
       .update(authChallenges)
-      .set({ consumedAt: now })
+      .set({
+        consumedAt: now,
+      })
       .where(
         and(
           eq(authChallenges.flowId, flowId),
-          eq(authChallenges.purpose, 'registration'),
+          eq(authChallenges.purpose, purpose),
           isNull(authChallenges.consumedAt),
           gt(authChallenges.expiresAt, now),
         ),

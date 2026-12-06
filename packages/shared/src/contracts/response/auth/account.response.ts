@@ -1,4 +1,4 @@
-import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/server';
+import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/server';
 import { z } from 'zod';
 
 export const signUpAccountResponseSchema = z.object({
@@ -9,3 +9,13 @@ export const signUpAccountResponseSchema = z.object({
 });
 
 export type SignUpAccountResponse = z.infer<typeof signUpAccountResponseSchema>;
+
+export const signInAccountResponseSchema = z.object({
+  flowId: z.uuid(),
+  options: z.custom<PublicKeyCredentialRequestOptionsJSON>(
+    (value) => typeof value === 'object' && value !== null,
+    'Invalid WebAuthn authentication options',
+  ),
+});
+
+export type SignInAccountResponse = z.infer<typeof signInAccountResponseSchema>;
