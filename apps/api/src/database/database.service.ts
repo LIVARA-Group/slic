@@ -25,6 +25,8 @@ export class DatabaseService implements OnModuleInit, OnApplicationShutdown {
   }
 
   async onApplicationShutdown(): Promise<void> {
+    console.log('[DatabaseService] Closing PostgreSQL pool');
     await this.connection.pool.end();
+    console.log('[DatabaseService] PostgreSQL pool closed');
   }
 }
