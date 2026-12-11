@@ -53,7 +53,11 @@ export class AuthController {
 
   @Post('sign-in')
   signIn(@Body() body: SignInAccountRequest) {
-    return this.passkeyService.createAuthentication(body);
+    if (!body.username?.trim()) {
+      return this.passkeyService.createDiscoverableAuthentication();
+    }
+
+    return this.passkeyService.createAuthentication(body.username.trim());
   }
 
   @Post('sign-in/verify')

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  type Account,
   type AuthChallenge,
   accounts,
   authChallenges,
@@ -16,7 +17,7 @@ import {
   passkeys,
   registrationFlows,
 } from '@repo/database';
-import type { SignInAccountRequest, SignUpAccountRequest } from '@repo/shared';
+import type { SignUpAccountRequest } from '@repo/shared';
 import {
   type AuthenticationResponseJSON,
   generateAuthenticationOptions,
@@ -230,13 +231,13 @@ export class PasskeyService {
   /**
    * Starts username-based passkey authentication.
    */
-  async createAuthentication(body: SignInAccountRequest) {
+  async createAuthentication(username: Account['username']) {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
       infer: true,
     });
 
     const account = await this.database.query.accounts.findFirst({
-      where: eq(accounts.username, body.username),
+      where: eq(accounts.username, username),
       columns: {
         id: true,
       },
@@ -286,7 +287,42 @@ export class PasskeyService {
   }
 
   /**
+   * Starts discoverable passkey authentication.
+   */
+  async createDiscoverableAuthentication() {
+    const rpID = this.config.get('WEBAUTHN_RP_ID', {
+      infer: true,
+    });
+
+    const options = await generateAuthenticationOptions({
+      rpID,
+      allowCredentials: [],
+      userVerification: 'required',
+    });
+
+    const flowId = randomUUID();
+
+    const expiresAt = new Date(Date.now() + AUTHENTICATION_CHALLENGE_TTL_MS);
+
+    await this.challengeStore.create({
+      flowId,
+      accountId: null,
+      challenge: options.challenge,
+      purpose: 'authentication',
+      expiresAt,
+    });
+
+    return {
+      flowId,
+      options,
+    };
+  }
+
+  /**
    * Verifies username-based passkey authentication.
+   */
+  /**
+   * Verifies username-based or discoverable passkey authentication.
    */
   async verifyAuthentication(
     flowId: AuthChallenge['flowId'],
@@ -319,22 +355,43 @@ export class PasskeyService {
         .limit(1)
         .for('update');
 
-      if (!challenge?.accountId) {
+      if (!challenge) {
         throw new UnauthorizedException('Invalid or expired authentication');
       }
 
-      // Find credential belonging to the challenged account.
+      // Find credential.
+      const conditions = [eq(passkeys.credentialId, response.id)];
+
+      if (challenge.accountId) {
+        conditions.push(eq(passkeys.accountId, challenge.accountId));
+      }
+
       const [credential] = await tx
         .select()
         .from(passkeys)
-        .where(
-          and(eq(passkeys.credentialId, response.id), eq(passkeys.accountId, challenge.accountId)),
-        )
+        .where(and(...conditions))
         .limit(1)
         .for('update');
 
       if (!credential) {
         throw new UnauthorizedException('Invalid username or passkey');
+      }
+
+      // Verify userHandle for discoverable authentication.
+      if (!challenge.accountId) {
+        const userHandle = response.response.userHandle;
+
+        if (!userHandle) {
+          throw new UnauthorizedException('Missing passkey user handle');
+        }
+
+        // Must match the userID used during registration.
+        const receivedUserId = Buffer.from(userHandle, 'base64url');
+        const expectedUserId = Buffer.from(credential.accountId.replaceAll('-', ''), 'hex');
+
+        if (!receivedUserId.equals(expectedUserId)) {
+          throw new UnauthorizedException('Passkey account mismatch');
+        }
       }
 
       // Verify WebAuthn authentication response.

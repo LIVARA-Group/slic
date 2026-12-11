@@ -17,9 +17,11 @@ export function useSignInMutation() {
 
   return useMutation<void, Error, SignInAccountRequest>({
     mutationFn: async (values) => {
+      const username = values.username?.trim();
+
       const authentication = await api.postValidated(
         '/auth/sign-in',
-        values,
+        username ? { username } : {},
         signInAccountResponseSchema,
       );
 

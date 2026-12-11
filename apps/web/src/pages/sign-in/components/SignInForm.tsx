@@ -1,5 +1,5 @@
 import { Button, FieldError, Input, Label, TextField } from '@heroui/react';
-import { type SignInAccountRequest, signInAccountRequestSchema } from '@repo/shared';
+import { signInAccountRequestSchema } from '@repo/shared';
 import { useForm } from '@tanstack/react-form';
 import { ArrowRight, Fingerprint } from 'lucide-react';
 import { useSignInMutation } from '../mutations/sign-in.mutation';
@@ -10,7 +10,7 @@ export function SignInForm() {
   const form = useForm({
     defaultValues: {
       username: '',
-    } satisfies SignInAccountRequest,
+    },
 
     validators: {
       onSubmit: signInAccountRequestSchema,
@@ -49,16 +49,15 @@ export function SignInForm() {
         {(field) => (
           <TextField
             name={field.name}
-            isRequired
             isInvalid={field.state.meta.errors.length > 0}
             value={field.state.value}
             onChange={field.handleChange}
           >
-            <Label>Username</Label>
+            <Label>Username (optional)</Label>
 
             <Input
               id={field.name}
-              placeholder="Enter your username"
+              placeholder="Enter your username or leave empty"
               autoComplete="username"
               className="h-11"
             />
