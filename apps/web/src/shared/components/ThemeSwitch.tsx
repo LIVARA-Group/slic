@@ -1,26 +1,11 @@
 import { Button } from '@heroui/react';
 import { Moon, Sun } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
 
 export function ThemeSwitch() {
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window === 'undefined') return false;
+  const { resolvedTheme, setTheme } = useTheme();
 
-    const stored = localStorage.getItem('theme');
-
-    if (stored) return stored === 'dark';
-
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-  });
-
-  useEffect(() => {
-    const root = document.documentElement;
-
-    root.classList.toggle('dark', isDark);
-    root.dataset.theme = isDark ? 'dark' : 'light';
-
-    localStorage.setItem('theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
+  const isDark = resolvedTheme === 'dark';
 
   return (
     <Button
@@ -28,7 +13,7 @@ export function ThemeSwitch() {
       variant="ghost"
       size="md"
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
-      onPress={() => setIsDark((current) => !current)}
+      onPress={() => setTheme(isDark ? 'light' : 'dark')}
     >
       {isDark ? (
         <Sun className="size-4 transition-transform duration-300" />

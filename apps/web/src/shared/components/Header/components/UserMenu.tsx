@@ -1,8 +1,9 @@
+import { Button } from '@heroui/react';
 import type { AuthWhoamiResponse } from '@repo/shared';
-import { Check, ChevronDown, LogOut, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, LogOut, Settings, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLogoutSessionMutation } from '@/api/mutations/logout-session.mutation';
-
+import { SettingsDialog } from '@/shared/components/Settings';
 import { focusRing } from '../constants';
 
 function UserAvatar({ username, className }: { username: string; className: string }) {
@@ -92,17 +93,23 @@ export function UserMenu({ user }: { user: AuthWhoamiResponse }) {
 
         <div className="my-1 border-t border-default-200" />
 
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(false);
-            mutate();
-          }}
-          className={`flex w-full text-danger items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-default-100 ${focusRing}`}
-        >
-          <LogOut className="size-4" />
-          Sign out
-        </button>
+        <div className="flex flex-col gap-1">
+          <SettingsDialog onOpen={() => setOpen(false)} />
+
+          <Button
+            onClick={() => {
+              setOpen(false);
+              mutate();
+            }}
+            variant="danger-soft"
+            size="sm"
+            className={`flex w-full items-center gap-3`}
+          >
+            <LogOut className="size-4" />
+            Sign out
+            <ChevronRight className="ml-auto size-3.5" />
+          </Button>
+        </div>
       </div>
     </div>
   );
