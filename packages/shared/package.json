@@ -27,7 +27,7 @@
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "typescript": "catalog:",
+    "typescript": "6.0.3",
     "vitest": "catalog:"
   }
 }
