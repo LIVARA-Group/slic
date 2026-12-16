@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { ApiError } from '@/api/api-error';
-import { authWhoamiQueryOptions } from '@/api/queries/auth/auth';
+import { useAuth } from '@/shared/hooks/useAuth';
 import { AuthCard } from '@/shared/ui/auth/AuthCard';
 import { AuthLayout } from '@/shared/ui/auth/AuthLayout';
 import { VerificationAction } from './components/VerificationAction';
@@ -13,7 +12,7 @@ interface Props {
 }
 
 export function ConfirmVerificationPage({ token }: Props) {
-  const { data } = useQuery(authWhoamiQueryOptions);
+  const { user } = useAuth();
 
   const { isSuccess, isError, error } = useAutoConfirmVerification(token);
 
@@ -30,7 +29,7 @@ export function ConfirmVerificationPage({ token }: Props) {
         <div className="flex flex-col gap-5">
           <VerificationStatus status={status} errorMessage={errorMessage} />
 
-          {!data && status !== 'pending' && <VerificationAction status={status} />}
+          {!user && status !== 'pending' && <VerificationAction status={status} />}
         </div>
       </AuthCard>
     </AuthLayout>

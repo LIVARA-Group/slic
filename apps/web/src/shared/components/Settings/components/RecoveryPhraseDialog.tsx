@@ -4,11 +4,6 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { Copy, Download } from 'lucide-react';
 import { useMemo } from 'react';
 
-type RecoveryPhraseDialogProps = {
-  saved: boolean;
-  onSaved?: (words: string[]) => void;
-};
-
 function RecoveryPhraseBody({ onSaved }: { onSaved?: (words: string[]) => void }) {
   const words = useMemo(() => generateMnemonic(wordlist, 128).split(' '), []);
 
@@ -83,7 +78,12 @@ function RecoveryPhraseBody({ onSaved }: { onSaved?: (words: string[]) => void }
   );
 }
 
-export function RecoveryPhraseDialog({ saved, onSaved }: RecoveryPhraseDialogProps) {
+interface Props {
+  saved: boolean;
+  onSaved?: (words: string[]) => void;
+}
+
+export function RecoveryPhraseDialog({ saved, onSaved }: Props) {
   return (
     <Modal>
       <Button size="sm" variant={saved ? 'tertiary' : 'primary'}>

@@ -20,3 +20,13 @@ export const verifyAuthenticationRequestSchema = z.object({
 });
 
 export type VerifyAuthenticationRequest = z.infer<typeof verifyAuthenticationRequestSchema>;
+
+export const reAuthenticationRequestSchema = z.object({
+  flowId: z.uuid(),
+  response: z.custom<AuthenticationResponseJSON>(
+    (value) => typeof value === 'object' && value !== null,
+    'Invalid WebAuthn reauthentication response',
+  ),
+});
+
+export type ReAuthenticationRequest = z.infer<typeof reAuthenticationRequestSchema>;

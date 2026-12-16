@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { api } from '@/api/api';
-import { authWhoamiQueryOptions } from '@/api/queries/auth/auth';
+import { useAuth } from '@/shared/hooks/useAuth';
 
 export function useConfirmVerificationMutation(token: string) {
+  const { refreshAuth } = useAuth();
   const router = useRouter();
-  const queryClient = useQueryClient();
 
   return useMutation<void, Error, undefined>({
     mutationFn: async () => {
@@ -13,10 +13,7 @@ export function useConfirmVerificationMutation(token: string) {
     },
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: authWhoamiQueryOptions.queryKey,
-      });
-
+      await refreshAuth();
       await router.invalidate();
     },
   });

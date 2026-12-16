@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 
-type ListRowProps = {
+interface Props {
   icon: ReactNode;
   title: string;
   subtitle: string;
   badge?: ReactNode;
   trailing?: ReactNode;
-};
+}
 
-export function ListRow({ icon, title, subtitle, badge, trailing }: ListRowProps) {
+export function ListRow({ icon, title, subtitle, badge, trailing }: Props) {
   return (
     <div className="flex items-center gap-3 py-3">
       <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-default text-muted">

@@ -1,6 +1,6 @@
 {
-  "id": "22298579-ccd4-4b10-a7dc-52a545edcaca",
-  "prevId": "b436da21-7cd6-4d9e-a665-ac3c949537a7",
+  "id": "bbb5aca4-ebf0-4dbe-aeb1-6af2ef8b5407",
+  "prevId": "1f83d4a8-0cfd-4b9d-9aab-208b50311ff4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -89,6 +89,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "session_id": {
+          "name": "session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "challenge": {
           "name": "challenge",
           "type": "text",
@@ -167,6 +173,15 @@
           "tableFrom": "auth_challenges",
           "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "auth_challenges_session_id_sessions_id_fk": {
+          "name": "auth_challenges_session_id_sessions_id_fk",
+          "tableFrom": "auth_challenges",
+          "tableTo": "sessions",
+          "columnsFrom": ["session_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -505,6 +520,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "username": {
           "name": "username",
           "type": "varchar(32)",
@@ -568,6 +589,11 @@
           "name": "registration_flows_flow_id_unique",
           "nullsNotDistinct": false,
           "columns": ["flow_id"]
+        },
+        "registration_flows_user_id_unique": {
+          "name": "registration_flows_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["user_id"]
         }
       },
       "policies": {},
@@ -613,6 +639,18 @@
         "ip_address": {
           "name": "ip_address",
           "type": "inet",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location": {
+          "name": "location",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "passkey_id": {
+          "name": "passkey_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -684,6 +722,15 @@
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "sessions_passkey_id_passkeys_id_fk": {
+          "name": "sessions_passkey_id_passkeys_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "passkeys",
+          "columnsFrom": ["passkey_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -703,7 +750,7 @@
     "public.auth_challenge_purpose": {
       "name": "auth_challenge_purpose",
       "schema": "public",
-      "values": ["registration", "authentication"]
+      "values": ["registration", "authentication", "reauthentication"]
     },
     "public.session_type": {
       "name": "session_type",

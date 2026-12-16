@@ -2,16 +2,15 @@ import { buttonVariants } from '@heroui/react';
 import { Link } from '@tanstack/react-router';
 import { Code2 } from 'lucide-react';
 import { ThemeSwitch } from '@/shared/components/ThemeSwitch';
+import { useAuth } from '@/shared/hooks/useAuth';
 import { MegaMenu } from './components/MegaMenu';
 import { MobileNavigation } from './components/MobileNavigation';
 import { UserMenu } from './components/UserMenu';
 import { focusRing } from './constants';
 import { GITHUB_URL } from './navigation';
-import type { HeaderProps } from './navigation.types';
 
-export function Header({ data, isLoading = false }: HeaderProps) {
-  const isAuthenticated = Boolean(data);
-  const showGuestActions = !isAuthenticated && !isLoading;
+export function Header() {
+  const { user, isPending } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-default-200 bg-background/90 backdrop-blur-xl">
@@ -38,13 +37,8 @@ export function Header({ data, isLoading = false }: HeaderProps) {
 
           <ThemeSwitch />
 
-          {data ? (
-            <UserMenu user={data} />
-          ) : isLoading ? (
-            <div
-              aria-hidden="true"
-              className="hidden h-9 w-28 rounded-full bg-default-100 sm:block"
-            />
+          {user ? (
+            <UserMenu user={user} />
           ) : (
             <div className="hidden items-center gap-2 sm:flex">
               <Link to="/sign-in" className={buttonVariants({ variant: 'outline' })}>
@@ -56,7 +50,7 @@ export function Header({ data, isLoading = false }: HeaderProps) {
             </div>
           )}
 
-          <MobileNavigation showGuestActions={showGuestActions} />
+          <MobileNavigation showGuestActions={!isPending && !user} />
         </div>
       </div>
     </header>

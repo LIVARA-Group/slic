@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react';
 import type { AuthWhoamiResponse } from '@repo/shared';
-import { Check, ChevronDown, ChevronRight, LogOut, Settings, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, LogOut, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLogoutSessionMutation } from '@/api/mutations/logout-session.mutation';
 import { SettingsDialog } from '@/shared/components/Settings';
@@ -19,7 +19,11 @@ function UserAvatar({ username, className }: { username: string; className: stri
   );
 }
 
-export function UserMenu({ user }: { user: AuthWhoamiResponse }) {
+interface Props {
+  user: AuthWhoamiResponse;
+}
+
+export function UserMenu({ user }: Props) {
   const { mutate } = useLogoutSessionMutation();
 
   const [open, setOpen] = useState(false);
@@ -94,7 +98,7 @@ export function UserMenu({ user }: { user: AuthWhoamiResponse }) {
         <div className="my-1 border-t border-default-200" />
 
         <div className="flex flex-col gap-1">
-          <SettingsDialog onOpen={() => setOpen(false)} />
+          <SettingsDialog user={user} onOpen={() => setOpen(false)} />
 
           <Button
             onClick={() => {

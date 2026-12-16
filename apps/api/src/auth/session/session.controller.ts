@@ -1,7 +1,18 @@
-import { Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import type { Session } from '@repo/database';
 import type { SuccessResponse } from '@repo/shared';
 import type { Request, Response } from 'express';
-
 import { CurrentAuth } from './session.decorator.js';
 import { SESSION_COOKIE_NAME, SessionGuard } from './session.guard.js';
 import { SessionService } from './session.service.js';
@@ -40,6 +51,20 @@ export class SessionController {
       sameSite: 'lax',
       path: '/',
     });
+
+    return {
+      success: true,
+    };
+  }
+
+  @Post('logout/:sessionId')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionGuard)
+  async revokeSession(
+    @CurrentAuth() auth: AuthenticatedContext,
+    @Param('sessionId', ParseUUIDPipe) sessionId: Session['id'],
+  ): Promise<SuccessResponse> {
+    await this.sessionService.revokeById(auth.accountId, sessionId);
 
     return {
       success: true,

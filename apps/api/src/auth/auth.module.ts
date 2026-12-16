@@ -5,6 +5,7 @@ import { AuthController } from './auth.controller.js';
 import { ChallengeStoreService } from './challenge/challenge.service.js';
 import { EmailVerificationController } from './email/email.verification.controller.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
+import { GeoIpService } from './geoip/geoip.service.js';
 import { PasskeyService } from './passkey/passkey.service.js';
 import { RecoveryController } from './recovery/recovery.controller.js';
 import { RecoveryService } from './recovery/recovery.service.js';
@@ -12,10 +13,18 @@ import { RegistrationFlowService } from './registration/registration-flow.servic
 import { SessionController } from './session/session.controller.js';
 import { SessionGuard } from './session/session.guard.js';
 import { SessionService } from './session/session.service.js';
+import { SettingsController } from './settings/settings.controller.js';
+import { SettingsService } from './settings/settings.service.js';
 
 @Module({
   imports: [EmailModule],
-  controllers: [AuthController, RecoveryController, SessionController, EmailVerificationController],
+  controllers: [
+    AuthController,
+    RecoveryController,
+    SessionController,
+    EmailVerificationController,
+    SettingsController,
+  ],
   providers: [
     AccountService,
     PasskeyService,
@@ -25,6 +34,8 @@ import { SessionService } from './session/session.service.js';
     EmailVerificationService,
     ChallengeStoreService,
     RegistrationFlowService,
+    SettingsService,
+    GeoIpService,
   ],
   exports: [SessionService, SessionGuard, EmailVerificationService],
 })

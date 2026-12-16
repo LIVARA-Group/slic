@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
 
-type PageProps = { title: string; description: string; children: ReactNode };
+interface Props {
+  title: string;
+  description: string;
+  children: ReactNode;
+}
 
-export function Page({ title, description, children }: PageProps) {
+export function Page({ title, description, children }: Props) {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
       <header>

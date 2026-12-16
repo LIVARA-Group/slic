@@ -1,58 +1,12 @@
-import type { SessionResponse } from '@repo/shared';
-import { useQuery } from '@tanstack/react-query';
-import { sessionQueryOptions } from '@/api/queries/auth/session';
+import { useContext } from 'react';
+import { AuthContext } from '../contexts/auth.context';
 
-export type SuccessfulAuth = {
-  isLoggedIn: true;
-  isLoading: false;
-  status: 'success';
-  data: SessionResponse;
-};
+export function useAuth() {
+  const context = useContext(AuthContext);
 
-export type UseAuthResult =
-  | {
-      isLoggedIn: false;
-      isLoading: true;
-      status: 'pending';
-      data: undefined;
-    }
-  | {
-      isLoggedIn: false;
-      isLoading: false;
-      status: 'success';
-      data: undefined;
-    }
-  | SuccessfulAuth;
-
-export function useAuth(): UseAuthResult {
-  const authQuery = useQuery(sessionQueryOptions);
-
-  if (authQuery.status === 'pending') {
-    return {
-      isLoggedIn: false,
-      isLoading: true,
-      status: 'pending',
-      data: undefined,
-    };
+  if (!context) {
+    throw new Error('useAuth must be used within AuthProvider');
   }
 
-  if (authQuery.status === 'error') {
-    throw authQuery.error;
-  }
-
-  if (authQuery.data === null) {
-    return {
-      isLoggedIn: false,
-      isLoading: false,
-      status: 'success',
-      data: undefined,
-    };
-  }
-
-  return {
-    isLoggedIn: true,
-    isLoading: false,
-    status: 'success',
-    data: authQuery.data,
-  };
+  return context;
 }

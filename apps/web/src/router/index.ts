@@ -7,7 +7,6 @@ export const router = createRouter({
   routeTree,
   context: {
     queryClient,
-    auth: null,
   },
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,

@@ -1,26 +1,27 @@
 import { redirect } from '@tanstack/react-router';
 import { sessionQueryOptions } from '@/api/queries/auth/session';
-import { queryClient } from '../../shared/lib/query-client';
+import type { RouterContext } from '@/routes/__root';
 
-const ensureLoaded = async (): Promise<boolean> => {
-  const session = await queryClient.query({
+export const requireAuth = async ({ context }: { context: RouterContext }) => {
+  const session = await context.queryClient.fetchQuery({
     ...sessionQueryOptions,
     staleTime: 0,
   });
 
-  return session?.authenticated === true;
-};
-
-export const requireAuth = async () => {
-  if (!(await ensureLoaded())) {
+  if (!session?.authenticated) {
     throw redirect({
-      to: '/sign-up',
+      to: '/sign-in',
     });
   }
 };
 
-export const requireGuest = async () => {
-  if (await ensureLoaded()) {
+export const requireGuest = async ({ context }: { context: RouterContext }) => {
+  const session = await context.queryClient.fetchQuery({
+    ...sessionQueryOptions,
+    staleTime: 0,
+  });
+
+  if (session?.authenticated) {
     throw redirect({
       to: '/',
     });

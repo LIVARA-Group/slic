@@ -10,9 +10,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { api } from '@/api/api';
 import { ApiError } from '@/api/api-error';
+import { useAuth } from '@/shared/hooks/useAuth';
 import { queryClient } from '@/shared/lib/query-client';
 
 export function useSignInMutation() {
+  const { refreshAuth } = useAuth();
   const router = useRouter();
 
   return useMutation<void, Error, SignInAccountRequest>({
@@ -40,9 +42,7 @@ export function useSignInMutation() {
     },
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ['auth', 'session'],
-      });
+      await refreshAuth();
 
       await router.invalidate();
 

@@ -1,8 +1,9 @@
-import { index, inet, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, inet, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { bytea } from '../utils/bytea.js';
 import { timestamps } from '../utils/timestamps.js';
 import { uuidv7PrimaryKey } from '../utils/uuid7.js';
 import { accounts } from './accounts.schema.js';
+import { passkeys } from './passkeys.schema.js';
 
 export const sessionTypeEnum = pgEnum('session_type', ['authenticated', 'recovery']);
 
@@ -22,6 +23,16 @@ export const sessions = pgTable(
     userAgent: text('user_agent'),
 
     ipAddress: inet('ip_address'),
+
+    location: jsonb('location').$type<{
+      country: string | null;
+      countryCode: string | null;
+      city: string | null;
+    }>(),
+
+    passkeyId: uuid('passkey_id').references(() => passkeys.id, {
+      onDelete: 'set null',
+    }),
 
     expiresAt: timestamp('expires_at', {
       withTimezone: true,

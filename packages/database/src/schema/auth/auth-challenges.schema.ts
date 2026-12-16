@@ -2,10 +2,12 @@ import { index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-co
 import { timestamps } from '../utils/timestamps.js';
 import { uuidv7PrimaryKey } from '../utils/uuid7.js';
 import { accounts } from './accounts.schema.js';
+import { sessions } from './sessions.schema.js';
 
 export const authChallengePurposeEnum = pgEnum('auth_challenge_purpose', [
   'registration',
   'authentication',
+  'reauthentication',
 ]);
 
 export const authChallenges = pgTable(
@@ -16,6 +18,10 @@ export const authChallenges = pgTable(
     flowId: uuid('flow_id').notNull().unique(),
 
     accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+
+    sessionId: uuid('session_id').references(() => sessions.id, {
+      onDelete: 'cascade',
+    }),
 
     challenge: text('challenge').notNull().unique(),
 

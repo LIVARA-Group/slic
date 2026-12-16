@@ -16,8 +16,10 @@ import {
   type Database,
   passkeys,
   registrationFlows,
+  type Session,
+  sessions,
 } from '@repo/database';
-import type { SignUpAccountRequest } from '@repo/shared';
+import type { AccountPasskeysResponse, SignUpAccountRequest } from '@repo/shared';
 import {
   type AuthenticationResponseJSON,
   generateAuthenticationOptions,
@@ -34,7 +36,7 @@ import { EmailVerificationService } from '../email/email-verification.service.js
 import { RegistrationFlowService } from '../registration/registration-flow.service.js';
 import { SessionService } from '../session/session.service.js';
 
-const AUTHENTICATION_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const AUTHENTICATION_CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5m
 
 export interface RequestMetadata {
   userAgent?: string;
@@ -54,6 +56,53 @@ export class PasskeyService {
     private readonly emailVerification: EmailVerificationService,
     private readonly config: ConfigService<Env, true>,
   ) {}
+
+  /**
+   * Get account passkeys.
+   */
+  async getAccountPasskeys(
+    accountId: Account['id'],
+    sessionId: Session['id'],
+  ): Promise<AccountPasskeysResponse> {
+    const [accountPasskeys, [session]] = await Promise.all([
+      this.database
+        .select({
+          id: passkeys.id,
+          accountId: passkeys.accountId,
+          credentialId: passkeys.credentialId,
+          counter: passkeys.counter,
+          name: passkeys.name,
+          transports: passkeys.transports,
+          deviceType: passkeys.deviceType,
+          backedUp: passkeys.backedUp,
+          lastUsedAt: passkeys.lastUsedAt,
+          createdAt: passkeys.createdAt,
+          updatedAt: passkeys.updatedAt,
+        })
+        .from(passkeys)
+        .where(eq(passkeys.accountId, accountId)),
+
+      this.database
+        .select({ passkeyId: sessions.passkeyId })
+        .from(sessions)
+        .where(and(eq(sessions.id, sessionId), eq(sessions.accountId, accountId)))
+        .limit(1),
+    ]);
+
+    if (!session) {
+      throw new Error('Session not found');
+    }
+
+    return {
+      items: accountPasskeys.map((passkey) => ({
+        ...passkey,
+        lastUsedAt: passkey.lastUsedAt?.toISOString() ?? null,
+        createdAt: passkey.createdAt.toISOString(),
+        updatedAt: passkey.updatedAt.toISOString(),
+      })),
+      activePasskey: session.passkeyId,
+    };
+  }
 
   /**
    * Starts passkey registration.
@@ -113,7 +162,7 @@ export class PasskeyService {
       infer: true,
     });
 
-    const account = await this.database.transaction(async (tx) => {
+    const data = await this.database.transaction(async (tx) => {
       const now = new Date();
 
       // Lock registration flow.
@@ -183,15 +232,22 @@ export class PasskeyService {
       }
 
       // Save Passkey.
-      await tx.insert(passkeys).values({
-        accountId: createdAccount.id,
-        credentialId: credential.id,
-        publicKey: Buffer.from(credential.publicKey),
-        counter: credential.counter,
-        transports: credential.transports ?? response.response.transports ?? [],
-        deviceType: credentialDeviceType,
-        backedUp: credentialBackedUp,
-      });
+      const [createdPasskey] = await tx
+        .insert(passkeys)
+        .values({
+          accountId: createdAccount.id,
+          credentialId: credential.id,
+          publicKey: Buffer.from(credential.publicKey),
+          counter: credential.counter,
+          transports: credential.transports ?? response.response.transports ?? [],
+          deviceType: credentialDeviceType,
+          backedUp: credentialBackedUp,
+        })
+        .returning();
+
+      if (!createdPasskey) {
+        throw new ConflictException('Unable to create passkey');
+      }
 
       // Consume challenge.
       await tx
@@ -209,21 +265,28 @@ export class PasskeyService {
         })
         .where(eq(registrationFlows.id, flow.id));
 
-      return createdAccount;
+      return {
+        account: createdAccount,
+        passkey: createdPasskey,
+      };
     });
 
     // Send email-verification
     try {
-      await this.emailVerification.send(account.id);
+      await this.emailVerification.send(data.account.id);
     } catch (error) {
       this.logger.error(
-        `Failed to send verification email for account ${account.id}`,
+        `Failed to send verification email for account ${data.account.id}`,
         error instanceof Error ? error.stack : String(error),
       );
     }
 
     // Create session.
-    const { token } = await this.sessionService.create(account.id, metadata);
+    const { token } = await this.sessionService.create(
+      data.passkey.accountId,
+      metadata,
+      data.passkey.id,
+    );
 
     return { token };
   }
@@ -263,7 +326,6 @@ export class PasskeyService {
       rpID,
       allowCredentials: credentials.map((credential) => ({
         id: credential.credentialId,
-        transports: credential.transports,
       })),
       userVerification: 'required',
     });
@@ -321,9 +383,6 @@ export class PasskeyService {
   /**
    * Verifies username-based passkey authentication.
    */
-  /**
-   * Verifies username-based or discoverable passkey authentication.
-   */
   async verifyAuthentication(
     flowId: AuthChallenge['flowId'],
     response: AuthenticationResponseJSON,
@@ -337,7 +396,7 @@ export class PasskeyService {
       infer: true,
     });
 
-    const accountId = await this.database.transaction(async (tx) => {
+    const data = await this.database.transaction(async (tx) => {
       const now = new Date();
 
       // Lock authentication challenge.
@@ -431,12 +490,194 @@ export class PasskeyService {
         })
         .where(eq(authChallenges.id, challenge.id));
 
-      return credential.accountId;
+      return {
+        accountId: credential.accountId,
+        passkeyId: credential.id,
+      };
     });
 
     // Create session after successful verification.
-    const { token } = await this.sessionService.create(accountId, metadata);
+    const { token } = await this.sessionService.create(data.accountId, metadata, data.passkeyId);
 
     return { token };
+  }
+
+  async createReauthentication(accountId: Account['id'], sessionId: Session['id']) {
+    const rpID = this.config.get('WEBAUTHN_RP_ID', {
+      infer: true,
+    });
+
+    const [session] = await this.database
+      .select({
+        passkeyId: sessions.passkeyId,
+      })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.id, sessionId),
+          eq(sessions.accountId, accountId),
+          isNull(sessions.revokedAt),
+          gt(sessions.expiresAt, new Date()),
+        ),
+      )
+      .limit(1);
+
+    if (!session?.passkeyId) {
+      throw new UnauthorizedException('Session passkey not found');
+    }
+
+    const [credential] = await this.database
+      .select({
+        credentialId: passkeys.credentialId,
+        transports: passkeys.transports,
+      })
+      .from(passkeys)
+      .where(and(eq(passkeys.id, session.passkeyId), eq(passkeys.accountId, accountId)))
+      .limit(1);
+
+    if (!credential) {
+      throw new UnauthorizedException('Passkey not found');
+    }
+
+    const options = await generateAuthenticationOptions({
+      rpID,
+      allowCredentials: [
+        {
+          id: credential.credentialId,
+          transports: credential.transports,
+        },
+      ],
+      userVerification: 'required',
+    });
+
+    const flowId = randomUUID();
+    const expiresAt = new Date(Date.now() + AUTHENTICATION_CHALLENGE_TTL_MS);
+
+    await this.challengeStore.create({
+      flowId,
+      accountId,
+      sessionId,
+      challenge: options.challenge,
+      purpose: 'reauthentication',
+      expiresAt,
+    });
+
+    return { flowId, options };
+  }
+
+  async verifyReauthentication(
+    accountId: Account['id'],
+    sessionId: Session['id'],
+    flowId: AuthChallenge['flowId'],
+    response: AuthenticationResponseJSON,
+  ): Promise<void> {
+    const rpID = this.config.get('WEBAUTHN_RP_ID', {
+      infer: true,
+    });
+
+    const expectedOrigin = this.config.get('WEBAUTHN_ORIGIN', {
+      infer: true,
+    });
+
+    await this.database.transaction(async (tx) => {
+      const now = new Date();
+
+      // Lock challenge.
+      const [challenge] = await tx
+        .select()
+        .from(authChallenges)
+        .where(
+          and(
+            eq(authChallenges.flowId, flowId),
+            eq(authChallenges.accountId, accountId),
+            eq(authChallenges.sessionId, sessionId),
+            eq(authChallenges.purpose, 'reauthentication'),
+            isNull(authChallenges.consumedAt),
+            gt(authChallenges.expiresAt, now),
+          ),
+        )
+        .limit(1)
+        .for('update');
+
+      if (!challenge) {
+        throw new UnauthorizedException('Invalid or expired reauthentication');
+      }
+
+      // Get the passkey associated with current session.
+      const [session] = await tx
+        .select({
+          passkeyId: sessions.passkeyId,
+        })
+        .from(sessions)
+        .where(
+          and(
+            eq(sessions.id, sessionId),
+            eq(sessions.accountId, accountId),
+            isNull(sessions.revokedAt),
+            gt(sessions.expiresAt, now),
+          ),
+        )
+        .limit(1);
+
+      if (!session?.passkeyId) {
+        throw new UnauthorizedException('Session passkey not found');
+      }
+
+      // Lock passkey.
+      const [credential] = await tx
+        .select()
+        .from(passkeys)
+        .where(
+          and(
+            eq(passkeys.id, session.passkeyId),
+            eq(passkeys.accountId, accountId),
+            eq(passkeys.credentialId, response.id),
+          ),
+        )
+        .limit(1)
+        .for('update');
+
+      if (!credential) {
+        throw new UnauthorizedException('Invalid passkey');
+      }
+
+      // Verify WebAuthn assertion.
+      const verification = await verifyAuthenticationResponse({
+        response,
+        expectedChallenge: challenge.challenge,
+        expectedOrigin,
+        expectedRPID: rpID,
+        credential: {
+          id: credential.credentialId,
+          publicKey: new Uint8Array(credential.publicKey),
+          counter: credential.counter,
+          transports: credential.transports,
+        },
+      });
+
+      if (!verification.verified) {
+        throw new UnauthorizedException('Passkey verification failed');
+      }
+
+      const { authenticationInfo } = verification;
+
+      // Update passkey verification state.
+      await tx
+        .update(passkeys)
+        .set({
+          counter: authenticationInfo.newCounter,
+          backedUp: authenticationInfo.credentialBackedUp,
+          lastUsedAt: now,
+        })
+        .where(eq(passkeys.id, credential.id));
+
+      // Consume challenge.
+      await tx
+        .update(authChallenges)
+        .set({
+          consumedAt: now,
+        })
+        .where(eq(authChallenges.id, challenge.id));
+    });
   }
 }

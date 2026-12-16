@@ -1,10 +1,8 @@
 import { toast } from '@heroui/react';
 import { type SuccessResponse, successResponseSchema } from '@repo/shared';
-import { mutationOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
+import { mutationOptions, useMutation } from '@tanstack/react-query';
+import { useAuth } from '@/shared/hooks/useAuth';
 import { api } from '../api';
-import { authWhoamiQueryOptions } from '../queries/auth/auth';
-import { sessionQueryOptions } from '../queries/auth/session';
 
 export const logoutSessionMutationOptions = mutationOptions({
   mutationFn: async (): Promise<SuccessResponse> => {
@@ -13,17 +11,13 @@ export const logoutSessionMutationOptions = mutationOptions({
 });
 
 export function useLogoutSessionMutation() {
-  const queryClient = useQueryClient();
-  const router = useRouter();
+  const { refreshAuth } = useAuth();
 
   return useMutation({
     ...logoutSessionMutationOptions,
 
     onSuccess: async () => {
-      queryClient.setQueryData(authWhoamiQueryOptions.queryKey, null);
-      queryClient.setQueryData(sessionQueryOptions.queryKey, null);
-
-      await router.invalidate();
+      await refreshAuth();
 
       toast.success('Successfully signed out');
     },

@@ -1,57 +1,45 @@
 import { Alert, Button, Card, Chip, ProgressBar, Separator } from '@heroui/react';
+import { useQuery } from '@tanstack/react-query';
+import { Check, Circle, KeyRound, Plus } from 'lucide-react';
 import {
-  Check,
-  Circle,
-  Fingerprint,
-  KeyRound,
-  Laptop,
-  Monitor,
-  Plus,
-  Smartphone,
-} from 'lucide-react';
-import { ConfirmButton } from '../components/ConfirmButton';
-import { ListRow } from '../components/ListRow';
-import { Page } from '../components/Page';
-import { RecoveryPhraseDialog } from '../components/recovery-phrase/RecoveryPhraseDialog';
-import type { SettingsDialogProps, SettingsPasskey, SettingsSession, SettingsUser } from '../types';
-
-function DeviceIcon({ device }: { device: SettingsSession['device'] }) {
-  if (device === 'mobile') return <Smartphone size={18} />;
-  if (device === 'laptop') return <Laptop size={18} />;
-  return <Monitor size={18} />;
-}
+  settingsPasskeysQueryOptions,
+  settingsSessionsQueryOptions,
+} from '@/api/queries/auth/settings';
+import { useRevokeAllSessionMutation } from '../../mutations/revoke-all-sessions.mutation';
+import { useRevokeSessionMutation } from '../../mutations/revoke-session.mutation';
+import type { SettingsDialogProps } from '../../types';
+import { ConfirmButton } from '../../ui/ConfirmButton';
+import { Page } from '../../ui/Page';
+import { hasOtherSessions } from '../../utils/session.utils';
+import { PasskeyRow } from '../PasskeyRow';
+import { RecoveryPhraseDialog } from '../RecoveryPhraseDialog';
+import { SessionRow } from '../SessionRow';
 
 export function SecurityTab({
   user,
-  passkeys,
-  sessions,
   hasRecoveryPhrase,
   onAddPasskey,
   onRemovePasskey,
-  onRevokeSession,
-  onRevokeOtherSessions,
   onRecoveryPhraseSaved,
 }: Pick<
   SettingsDialogProps,
-  | 'onAddPasskey'
-  | 'onRemovePasskey'
-  | 'onRevokeSession'
-  | 'onRevokeOtherSessions'
-  | 'onRecoveryPhraseSaved'
+  'user' | 'onAddPasskey' | 'onRemovePasskey' | 'onRecoveryPhraseSaved'
 > & {
-  user: SettingsUser;
-  passkeys: SettingsPasskey[];
-  sessions: SettingsSession[];
   hasRecoveryPhrase: boolean;
 }) {
+  const { data: passkeys } = useQuery(settingsPasskeysQueryOptions);
+  const { data: sessions } = useQuery(settingsSessionsQueryOptions);
+
   const steps = [
     { label: 'Verify your email', done: user.emailVerified },
-    { label: 'Add a passkey', done: passkeys.length >= 1 },
-    { label: 'Add a backup passkey', done: passkeys.length >= 2 },
+    { label: 'Add a passkey', done: passkeys && passkeys.items.length >= 1 },
+    { label: 'Add a backup passkey', done: passkeys && passkeys.items.length >= 2 },
     { label: 'Save your recovery phrase', done: hasRecoveryPhrase },
   ];
   const done = steps.filter((step) => step.done).length;
-  const hasOtherSessions = sessions.some((session) => !session.current);
+
+  const revokeAllSessions = useRevokeAllSessionMutation();
+  const revokeSession = useRevokeSessionMutation();
 
   return (
     <Page title="Security" description="Passkeys, recovery phrase and signed-in devices.">
@@ -102,45 +90,27 @@ export function SecurityTab({
         </Card.Header>
 
         <Card.Content>
-          {passkeys.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted">
-              No passkeys yet. Add one to sign in without a password.
-            </p>
-          )}
+          {!passkeys ||
+            (passkeys.items.length === 0 && (
+              <p className="py-6 text-center text-sm text-muted">
+                No passkeys yet. Add one to sign in without a password.
+              </p>
+            ))}
 
-          {passkeys.map((passkey, index) => (
+          {passkeys?.items.map((passkey, index) => (
             <div key={passkey.id}>
               {index > 0 && <Separator />}
-              <ListRow
-                icon={<Fingerprint size={18} />}
-                title={passkey.name}
-                subtitle={`${passkey.detail}, added ${passkey.added}`}
-                badge={
-                  passkey.current ? (
-                    <Chip size="sm" variant="soft" color="success">
-                      Current
-                    </Chip>
-                  ) : undefined
-                }
-                trailing={
-                  <ConfirmButton
-                    label="Remove"
-                    title={`Remove ${passkey.name}?`}
-                    description={
-                      passkeys.length === 1
-                        ? 'This is your only passkey. You’ll need your recovery phrase or email to sign in.'
-                        : 'You won’t be able to sign in with this passkey anymore.'
-                    }
-                    confirmLabel="Remove passkey"
-                    onConfirm={() => onRemovePasskey?.(passkey.id)}
-                  />
-                }
+
+              <PasskeyRow
+                passkey={passkey}
+                activePasskey={passkeys.activePasskey}
+                onRemove={onRemovePasskey}
               />
             </div>
           ))}
         </Card.Content>
 
-        {passkeys.length === 1 && (
+        {passkeys?.items.length === 1 && (
           <Card.Footer>
             <Alert status="warning" className="w-full">
               <Alert.Indicator />
@@ -185,50 +155,74 @@ export function SecurityTab({
         <Card.Header className="flex-row items-start justify-between gap-4">
           <div>
             <Card.Title className="text-base font-semibold">Signed-in devices</Card.Title>
-            <Card.Description>Where your account is currently signed in.</Card.Description>
+            <Card.Description>
+              Manage active sessions and review previous sign-ins.
+            </Card.Description>
           </div>
 
-          {hasOtherSessions && (
+          {hasOtherSessions(sessions) && (
             <ConfirmButton
-              label="Sign out all others"
-              title="Sign out all other devices?"
-              description="Every device except this one will be signed out right away."
+              label="Sign out all"
+              title="Sign out all devices?"
+              description="Every device will be signed out right away."
               confirmLabel="Sign out"
               variant="outline"
-              onConfirm={onRevokeOtherSessions}
+              onConfirm={() => revokeAllSessions.mutate()}
+              isPending={revokeAllSessions.isPending}
             />
           )}
         </Card.Header>
 
-        <Card.Content>
-          {sessions.map((session, index) => (
-            <div key={session.id}>
-              {index > 0 && <Separator />}
-              <ListRow
-                icon={<DeviceIcon device={session.device} />}
-                title={session.name}
-                subtitle={`${session.location}, ${session.lastActive.toLowerCase()}`}
-                badge={
-                  session.current ? (
-                    <Chip size="sm" variant="soft" color="success">
-                      This device
-                    </Chip>
-                  ) : undefined
-                }
-                trailing={
-                  session.current ? undefined : (
-                    <ConfirmButton
-                      label="Sign out"
-                      title={`Sign out ${session.name}?`}
-                      description="This device will be signed out right away."
-                      confirmLabel="Sign out"
-                      onConfirm={() => onRevokeSession?.(session.id)}
-                    />
-                  )
-                }
-              />
+        <Card.Content className="gap-4">
+          {/* Active sessions */}
+          <section className="grid gap-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium">Active sessions</h3>
+              <Chip size="sm" variant="soft">
+                {sessions?.items.length ?? 0}
+              </Chip>
             </div>
-          ))}
+
+            {sessions?.items.length ? (
+              sessions.items.map((session, index) => (
+                <div key={session.id}>
+                  {index > 0 && <Separator />}
+
+                  <SessionRow
+                    session={session}
+                    currentSession={sessions.currentSession}
+                    onRevoke={() => revokeSession.mutate(session.id)}
+                  />
+                </div>
+              ))
+            ) : (
+              <p className="py-4 text-center text-sm text-muted">No active sessions.</p>
+            )}
+          </section>
+
+          {/* Session history */}
+          {!!sessions?.history.length && (
+            <>
+              <Separator />
+
+              <section className="grid gap-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-medium">Session history</h3>
+                  <Chip size="sm" variant="soft">
+                    {sessions.history.length}
+                  </Chip>
+                </div>
+
+                {sessions.history.map((session, index) => (
+                  <div key={session.id}>
+                    {index > 0 && <Separator />}
+
+                    <SessionRow session={session} currentSession={sessions.currentSession} />
+                  </div>
+                ))}
+              </section>
+            </>
+          )}
         </Card.Content>
       </Card>
     </Page>

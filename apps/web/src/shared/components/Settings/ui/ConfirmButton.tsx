@@ -1,13 +1,14 @@
 import { Button, Modal } from '@heroui/react';
 
-type ConfirmButtonProps = {
+interface Props {
   label: string;
   title: string;
   description: string;
   confirmLabel: string;
   onConfirm?: () => void;
+  isPending?: boolean;
   variant?: 'tertiary' | 'outline' | 'danger';
-};
+}
 
 /** Reusable confirmation action built with HeroUI Modal. */
 export function ConfirmButton({
@@ -16,8 +17,9 @@ export function ConfirmButton({
   description,
   confirmLabel,
   onConfirm,
+  isPending,
   variant = 'tertiary',
-}: ConfirmButtonProps) {
+}: Props) {
   return (
     <Modal>
       <Button size="sm" variant={variant}>
@@ -37,8 +39,8 @@ export function ConfirmButton({
               <Button slot="close" variant="tertiary">
                 Cancel
               </Button>
-              <Button slot="close" variant="danger" onPress={onConfirm}>
-                {confirmLabel}
+              <Button isDisabled={isPending} slot="close" variant="danger" onPress={onConfirm}>
+                {isPending ? 'Loading...' : confirmLabel}
               </Button>
             </Modal.Footer>
           </Modal.Dialog>

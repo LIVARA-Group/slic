@@ -1,31 +1,7 @@
-export type SettingsUser = {
-  username: string;
-  email: string;
-  emailVerified: boolean;
-  avatarUrl?: string;
-};
-
-export type SettingsPasskey = {
-  id: string;
-  name: string;
-  detail: string;
-  added: string;
-  current?: boolean;
-};
-
-export type SettingsSession = {
-  id: string;
-  name: string;
-  location: string;
-  lastActive: string;
-  device: 'desktop' | 'laptop' | 'mobile';
-  current?: boolean;
-};
+import type { AuthWhoamiResponse } from '@repo/shared';
 
 export type SettingsDialogProps = {
-  user?: SettingsUser;
-  passkeys?: SettingsPasskey[];
-  sessions?: SettingsSession[];
+  user: AuthWhoamiResponse;
   hasRecoveryPhrase?: boolean;
   onOpen?: () => void;
   onUpdateProfile?: (values: { username: string; email: string }) => void;
@@ -35,5 +11,4 @@ export type SettingsDialogProps = {
   onRevokeSession?: (id: string) => void;
   onRevokeOtherSessions?: () => void;
   onRecoveryPhraseSaved?: (words: string[]) => void;
-  onDeleteAccount?: () => void;
 };

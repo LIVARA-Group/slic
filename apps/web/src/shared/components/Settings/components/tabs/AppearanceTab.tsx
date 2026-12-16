@@ -13,7 +13,7 @@ import {
 } from '@heroui/react';
 import { useTheme } from 'next-themes';
 import { useSyncExternalStore } from 'react';
-import { Page } from '../components/Page';
+import { Page } from '../../ui/Page';
 
 const ACCENTS = [
   { id: 'blue', label: 'Blue', value: null, swatch: 'bg-[oklch(0.62_0.195_254)]' },
@@ -34,7 +34,7 @@ const ACCENTS = [
 ] as const;
 
 const noopSubscribe = () => () => {};
-const first = (value: number | number[]) => (Array.isArray(value) ? value[0]! : value);
+const first = (value: number | number[]) => (Array.isArray(value) ? value[0] : value);
 
 function setRootVar(name: string, value: string | null) {
   if (value === null) document.documentElement.style.removeProperty(name);
@@ -45,7 +45,7 @@ function ThemePreview({ dark }: { dark: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex aspect-[16/10] w-full gap-2 rounded-lg border p-2 ${
+      className={`flex aspect-16/10 w-full gap-2 rounded-lg border p-2 ${
         dark ? 'border-zinc-700 bg-zinc-950' : 'border-zinc-200 bg-white'
       }`}
     >

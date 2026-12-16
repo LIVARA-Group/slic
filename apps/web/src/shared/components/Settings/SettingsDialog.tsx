@@ -1,9 +1,8 @@
 import { Button, Modal, Tabs } from '@heroui/react';
 import { ChevronRight, Palette, Settings, ShieldCheck, UserRound } from 'lucide-react';
-import { mockPasskeys, mockSessions, mockUser } from './data/mock-settings';
-import { AccountTab } from './pages/AccountTab';
-import { AppearanceTab } from './pages/AppearanceTab';
-import { SecurityTab } from './pages/SecurityTab';
+import { AccountTab } from './components/tabs/AccountTab';
+import { AppearanceTab } from './components/tabs/AppearanceTab';
+import { SecurityTab } from './components/tabs/SecurityTab';
 import type { SettingsDialogProps } from './types';
 
 const tabs = [
@@ -13,19 +12,14 @@ const tabs = [
 ] as const;
 
 export function SettingsDialog({
-  user = mockUser,
-  passkeys = mockPasskeys,
-  sessions = mockSessions,
+  user,
   hasRecoveryPhrase = false,
   onOpen,
   onUpdateProfile,
   onVerifyEmail,
   onAddPasskey,
   onRemovePasskey,
-  onRevokeSession,
-  onRevokeOtherSessions,
   onRecoveryPhraseSaved,
-  onDeleteAccount,
 }: SettingsDialogProps) {
   return (
     <Modal>
@@ -43,7 +37,7 @@ export function SettingsDialog({
 
       <Modal.Backdrop variant="blur">
         <Modal.Container size="lg">
-          <Modal.Dialog className="h-[min(720px,92dvh)] w-full overflow-hidden p-0 sm:max-w-[920px]">
+          <Modal.Dialog className="h-[min(720px,92dvh)] w-full overflow-hidden p-0 sm:max-w-230">
             <Modal.Heading className="sr-only">Settings</Modal.Heading>
             <Modal.CloseTrigger />
 
@@ -73,20 +67,15 @@ export function SettingsDialog({
                   user={user}
                   onUpdateProfile={onUpdateProfile}
                   onVerifyEmail={onVerifyEmail}
-                  onDeleteAccount={onDeleteAccount}
                 />
               </Tabs.Panel>
 
               <Tabs.Panel id="security" className="min-h-0 flex-1 overflow-y-auto p-6 md:p-8">
                 <SecurityTab
                   user={user}
-                  passkeys={passkeys}
-                  sessions={sessions}
                   hasRecoveryPhrase={hasRecoveryPhrase}
                   onAddPasskey={onAddPasskey}
                   onRemovePasskey={onRemovePasskey}
-                  onRevokeSession={onRevokeSession}
-                  onRevokeOtherSessions={onRevokeOtherSessions}
                   onRecoveryPhraseSaved={onRecoveryPhraseSaved}
                 />
               </Tabs.Panel>

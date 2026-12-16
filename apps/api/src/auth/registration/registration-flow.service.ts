@@ -22,7 +22,7 @@ export class RegistrationFlowService {
         userId,
         username: body.username,
         email: body.email.toLowerCase(),
-        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000), // 5m
       })
       .returning();
 

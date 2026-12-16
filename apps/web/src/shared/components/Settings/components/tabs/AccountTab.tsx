@@ -11,27 +11,18 @@ import {
   Label,
   TextField,
 } from '@heroui/react';
-import { Page } from '../components/Page';
-import { USERNAME_PATTERN } from '../constants';
-import type { SettingsDialogProps, SettingsUser } from '../types';
+import type { SettingsDialogProps } from '../../types';
+import { Page } from '../../ui/Page';
 
-type AccountTabProps = Pick<
-  SettingsDialogProps,
-  'onUpdateProfile' | 'onVerifyEmail' | 'onDeleteAccount'
-> & { user: SettingsUser };
+type Props = Pick<SettingsDialogProps, 'user' | 'onUpdateProfile' | 'onVerifyEmail'>;
 
-export function AccountTab({
-  user,
-  onUpdateProfile,
-  onVerifyEmail,
-  onDeleteAccount,
-}: AccountTabProps) {
+export function AccountTab({ user, onUpdateProfile, onVerifyEmail }: Props) {
   return (
     <Page title="Account" description="Your profile and sign-in details.">
       <Card>
         <Card.Content className="flex-row items-center gap-4">
           <Avatar size="lg">
-            {user.avatarUrl && <Avatar.Image src={user.avatarUrl} alt={user.username} />}
+            {/*{user.avatarUrl && <Avatar.Image src={user.avatarUrl} alt={user.username} />}*/}
             <Avatar.Fallback>{user.username.charAt(0).toUpperCase()}</Avatar.Fallback>
           </Avatar>
           <div className="min-w-0 flex-1">
@@ -79,16 +70,7 @@ export function AccountTab({
           }}
         >
           <Card.Content className="flex flex-col gap-4">
-            <TextField
-              name="username"
-              defaultValue={user.username}
-              isRequired
-              validate={(value) =>
-                USERNAME_PATTERN.test(value.trim())
-                  ? null
-                  : 'Use 3–24 characters: letters, numbers and underscores.'
-              }
-            >
+            <TextField name="username" defaultValue={user.username} isRequired>
               <Label>Username</Label>
               <Input autoComplete="username" />
               <FieldError />
