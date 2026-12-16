@@ -8,7 +8,5 @@ export type SettingsDialogProps = {
   onVerifyEmail?: () => void;
   onAddPasskey?: () => void;
   onRemovePasskey?: (id: string) => void;
-  onRevokeSession?: (id: string) => void;
-  onRevokeOtherSessions?: () => void;
   onRecoveryPhraseSaved?: (words: string[]) => void;
 };

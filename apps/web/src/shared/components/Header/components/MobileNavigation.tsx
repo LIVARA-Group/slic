@@ -16,7 +16,11 @@ export function MobileNavigation({ showGuestActions }: { showGuestActions: boole
     if (!open) return;
 
     function handlePointerDown(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target;
+
+      if (target instanceof Node && rootRef.current && !rootRef.current.contains(target)) {
+        setOpen(false);
+      }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
@@ -60,9 +64,8 @@ export function MobileNavigation({ showGuestActions }: { showGuestActions: boole
                   <Icon className="size-4" />
                   <span className="flex-1 text-sm font-medium">{category.label}</span>
                   <ChevronDown
-                    className={`size-4 transition-transform motion-reduce:transition-none ${
-                      isActive ? 'rotate-180' : ''
-                    }`}
+                    className={`size-4 transition-transform motion-reduce:transition-none ${isActive ? 'rotate-180' : ''
+                      }`}
                   />
                 </button>
 

@@ -63,9 +63,17 @@ export function AccountTab({ user, onUpdateProfile, onVerifyEmail }: Props) {
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
+
+            const username = data.get('username');
+            const email = data.get('email');
+
+            if (typeof username !== 'string' || typeof email !== 'string') {
+              return;
+            }
+
             onUpdateProfile?.({
-              username: String(data.get('username')).trim(),
-              email: String(data.get('email')).trim(),
+              username: username.trim(),
+              email: email.trim(),
             });
           }}
         >

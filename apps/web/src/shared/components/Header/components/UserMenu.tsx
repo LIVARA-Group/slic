@@ -34,7 +34,11 @@ export function UserMenu({ user }: Props) {
     if (!open) return;
 
     function handlePointerDown(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target;
+
+      if (target instanceof Node && rootRef.current && !rootRef.current.contains(target)) {
+        setOpen(false);
+      }
     }
 
     function handleKeyDown(event: KeyboardEvent) {

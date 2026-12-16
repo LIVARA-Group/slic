@@ -18,5 +18,8 @@ export function DeviceIcon({ device }: Props) {
 
     case 'unknown':
       return <Monitor size={18} />;
+
+    default:
+      return <Monitor size={18} />;
   }
 }
