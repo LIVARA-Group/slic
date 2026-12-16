@@ -43,7 +43,7 @@
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "tailwindcss": "^4.3.5",
-    "typescript": "catalog:",
+    "typescript": "6.0.3",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
