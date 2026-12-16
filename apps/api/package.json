@@ -40,7 +40,7 @@
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "supertest": "^7.0.0",
-    "typescript": "catalog:",
+    "typescript": "6.0.3",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
