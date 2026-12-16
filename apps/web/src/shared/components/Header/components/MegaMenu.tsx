@@ -136,13 +136,15 @@ export function MegaMenu() {
                   setOpen(true);
                 }
               }}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors ${focusRing} ${isOpen ? 'bg-default-100 text-foreground' : 'text-muted hover:text-foreground'
-                }`}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors ${focusRing} ${
+                isOpen ? 'bg-default-100 text-foreground' : 'text-muted hover:text-foreground'
+              }`}
             >
               {category.label}
               <ChevronDown
-                className={`size-3.5 transition-transform duration-200 motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''
-                  }`}
+                className={`size-3.5 transition-transform duration-200 motion-reduce:transition-none ${
+                  isOpen ? 'rotate-180' : ''
+                }`}
               />
             </button>
           );
@@ -156,8 +158,9 @@ export function MegaMenu() {
       <div
         id={panelId}
         aria-hidden={!open}
-        className={`absolute inset-x-0 top-full z-50 border-b border-default-200 bg-background shadow-xl shadow-black/10 transition-[opacity,transform,visibility] duration-150 motion-reduce:transition-none ${open ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-1 opacity-0'
-          }`}
+        className={`absolute inset-x-0 top-full z-50 border-b border-default-200 bg-background shadow-xl shadow-black/10 transition-[opacity,transform,visibility] duration-150 motion-reduce:transition-none ${
+          open ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-1 opacity-0'
+        }`}
       >
         <div className="mx-auto max-w-screen-2xl px-4 py-9 sm:px-6 lg:px-8">
           <div
