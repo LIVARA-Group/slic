@@ -1,230 +1,138 @@
-import { Alert, Button, Card, Chip, ProgressBar, Separator } from '@heroui/react';
+import { Button, Chip } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Circle, KeyRound, Plus } from 'lucide-react';
-import {
-  settingsPasskeysQueryOptions,
-  settingsSessionsQueryOptions,
-} from '@/api/queries/auth/settings';
-import { useRevokeAllSessionMutation } from '../../mutations/revoke-all-sessions.mutation';
-import { useRevokeSessionMutation } from '../../mutations/revoke-session.mutation';
+import { Check, Circle, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { settingsPasskeysQueryOptions } from '@/api/queries/auth/settings';
+import type { TabId } from '../../lib/nav';
 import type { SettingsDialogProps } from '../../types';
-import { ConfirmButton } from '../../ui/ConfirmButton';
 import { Page } from '../../ui/Page';
-import { hasOtherSessions } from '../../utils/session.utils';
-import { PasskeyRow } from '../PasskeyRow';
-import { RecoveryPhraseDialog } from '../RecoveryPhraseDialog';
-import { SessionRow } from '../SessionRow';
+import { Panel, Section } from '../../ui/Section';
+import { SettingRow, SettingSwitch } from '../../ui/SettingRow';
 
-export function SecurityTab({
-  user,
-  hasRecoveryPhrase,
-  onAddPasskey,
-  onRemovePasskey,
-  onRecoveryPhraseSaved,
-}: Pick<
-  SettingsDialogProps,
-  'user' | 'onAddPasskey' | 'onRemovePasskey' | 'onRecoveryPhraseSaved'
-> & {
+type Props = Pick<SettingsDialogProps, 'user'> & {
   hasRecoveryPhrase: boolean;
-}) {
+  onNavigate: (tab: TabId) => void;
+};
+
+export function SecurityTab({ user, hasRecoveryPhrase, onNavigate }: Props) {
   const { data: passkeys } = useQuery(settingsPasskeysQueryOptions);
-  const { data: sessions } = useQuery(settingsSessionsQueryOptions);
+  const passkeyCount = passkeys?.items.length ?? 0;
 
   const steps = [
     { label: 'Verify your email', done: user.emailVerified },
-    { label: 'Add a passkey', done: passkeys && passkeys.items.length >= 1 },
-    { label: 'Add a backup passkey', done: passkeys && passkeys.items.length >= 2 },
+    { label: 'Add a passkey', done: passkeyCount >= 1 },
+    { label: 'Add a backup passkey', done: passkeyCount >= 2 },
     { label: 'Save your recovery phrase', done: hasRecoveryPhrase },
   ];
   const done = steps.filter((step) => step.done).length;
-
-  const revokeAllSessions = useRevokeAllSessionMutation();
-  const revokeSession = useRevokeSessionMutation();
+  const remaining = steps.length - done;
+  const complete = remaining === 0;
 
   return (
-    <Page title="Security" description="Passkeys, recovery phrase and signed-in devices.">
-      <Card>
-        <Card.Header>
-          <Card.Title className="text-base font-semibold">
-            {done === steps.length
-              ? 'Your account is well protected'
-              : `${steps.length - done} ${steps.length - done === 1 ? 'step' : 'steps'} left`}
-          </Card.Title>
-          <Card.Description>
-            A backup passkey and a recovery phrase mean losing one device never locks you out.
-          </Card.Description>
-        </Card.Header>
-
-        <Card.Content className="gap-4">
-          <ProgressBar aria-label="Account protection" value={(done / steps.length) * 100}>
-            <ProgressBar.Track>
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
-
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {steps.map((step) => (
-              <li key={step.label} className="flex items-center gap-2 text-sm">
-                {step.done ? (
-                  <Check size={16} className="text-success" />
-                ) : (
-                  <Circle size={16} className="text-muted" />
-                )}
-                <span className={step.done ? 'text-muted' : ''}>{step.label}</span>
-              </li>
-            ))}
-          </ul>
-        </Card.Content>
-      </Card>
-
-      <Card>
-        <Card.Header className="flex-row items-start justify-between gap-4">
-          <div>
-            <Card.Title className="text-base font-semibold">Passkeys</Card.Title>
-            <Card.Description>Devices you can use to sign in.</Card.Description>
-          </div>
-          <Button size="sm" variant="outline" onPress={onAddPasskey}>
-            <Plus size={14} />
-            Add passkey
-          </Button>
-        </Card.Header>
-
-        <Card.Content>
-          {!passkeys ||
-            (passkeys.items.length === 0 && (
-              <p className="py-6 text-center text-sm text-muted">
-                No passkeys yet. Add one to sign in without a password.
-              </p>
-            ))}
-
-          {passkeys?.items.map((passkey, index) => (
-            <div key={passkey.id}>
-              {index > 0 && <Separator />}
-
-              <PasskeyRow
-                passkey={passkey}
-                activePasskey={passkeys.activePasskey}
-                onRemove={onRemovePasskey}
-              />
-            </div>
-          ))}
-        </Card.Content>
-
-        {passkeys?.items.length === 1 && (
-          <Card.Footer>
-            <Alert status="warning" className="w-full">
-              <Alert.Indicator />
-              <Alert.Content>
-                <Alert.Title>Only one passkey</Alert.Title>
-                <Alert.Description>
-                  Add a backup so losing this device doesn’t lock you out.
-                </Alert.Description>
-              </Alert.Content>
-            </Alert>
-          </Card.Footer>
-        )}
-      </Card>
-
-      <Card>
-        <Card.Header>
-          <Card.Title className="text-base font-semibold">Recovery phrase</Card.Title>
-          <Card.Description>For when you can’t reach your email or your passkeys.</Card.Description>
-        </Card.Header>
-
-        <Card.Content className="flex-row items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-default text-muted">
-            <KeyRound size={18} />
-          </div>
-
+    <Page title="Security" description="How your account is protected and how you sign in.">
+      {/* Protection summary: one segment per step */}
+      <div className="rounded-2xl border border-separator bg-default/20 p-5">
+        <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">
-              {hasRecoveryPhrase ? 'Recovery phrase saved' : 'No recovery phrase yet'}
-            </p>
-            <p className="text-xs text-muted">
-              {hasRecoveryPhrase
-                ? 'Creating a new one makes the old phrase stop working.'
-                : '12 words that restore your account if you lose every device.'}
+            <h3 className="text-base font-semibold">
+              {complete
+                ? 'Your account is well protected'
+                : `${remaining} ${remaining === 1 ? 'step' : 'steps'} left to protect your account`}
+            </h3>
+            <p className="mt-1 text-sm text-muted">
+              A backup passkey and a recovery phrase mean losing one device never locks you out.
             </p>
           </div>
+          {complete ? (
+            <ShieldCheck className="size-7 shrink-0 text-success" />
+          ) : (
+            <ShieldAlert className="size-7 shrink-0 text-warning" />
+          )}
+        </div>
 
-          <RecoveryPhraseDialog saved={hasRecoveryPhrase} onSaved={onRecoveryPhraseSaved} />
-        </Card.Content>
-      </Card>
-
-      <Card>
-        <Card.Header className="flex-row items-start justify-between gap-4">
-          <div>
-            <Card.Title className="text-base font-semibold">Signed-in devices</Card.Title>
-            <Card.Description>
-              Manage active sessions and review previous sign-ins.
-            </Card.Description>
-          </div>
-
-          {hasOtherSessions(sessions) && (
-            <ConfirmButton
-              label="Sign out all"
-              title="Sign out all devices?"
-              description="Every device will be signed out right away."
-              confirmLabel="Sign out"
-              variant="outline"
-              onConfirm={() => revokeAllSessions.mutate()}
-              isPending={revokeAllSessions.isPending}
+        <div
+          role="img"
+          aria-label={`${done} of ${steps.length} steps done`}
+          className="mt-5 grid grid-cols-4 gap-1.5"
+        >
+          {steps.map((step) => (
+            <span
+              key={step.label}
+              className={`h-1.5 rounded-full transition-colors ${
+                step.done ? (complete ? 'bg-success' : 'bg-accent') : 'bg-default'
+              }`}
             />
-          )}
-        </Card.Header>
+          ))}
+        </div>
 
-        <Card.Content className="gap-4">
-          {/* Active sessions */}
-          <section className="grid gap-2">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium">Active sessions</h3>
-              <Chip size="sm" variant="soft">
-                {sessions?.items.length ?? 0}
+        <ul className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          {steps.map((step) => (
+            <li key={step.label} className="flex items-center gap-2 text-sm">
+              {step.done ? (
+                <Check size={16} className="shrink-0 text-success" />
+              ) : (
+                <Circle size={16} className="shrink-0 text-muted" />
+              )}
+              <span className={step.done ? 'text-muted' : 'font-medium'}>{step.label}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <Section title="Authentication" description="Ways to sign in and get back in.">
+        <Panel>
+          <SettingRow
+            title="Passkeys"
+            description={
+              passkeys ? `${passkeyCount} registered` : 'Devices you can use to sign in.'
+            }
+          >
+            <Button size="sm" variant="tertiary" onPress={() => onNavigate('passkeys')}>
+              Manage
+            </Button>
+          </SettingRow>
+          <SettingRow
+            title="Recovery phrase"
+            description="For when you can’t reach your email or your passkeys."
+          >
+            <div className="flex items-center gap-3">
+              <Chip size="sm" variant="soft" color={hasRecoveryPhrase ? 'success' : 'warning'}>
+                {hasRecoveryPhrase ? 'Saved' : 'Not set'}
               </Chip>
+              <Button size="sm" variant="tertiary" onPress={() => onNavigate('recovery')}>
+                Manage
+              </Button>
             </div>
+          </SettingRow>
+        </Panel>
+      </Section>
 
-            {sessions?.items.length ? (
-              sessions.items.map((session, index) => (
-                <div key={session.id}>
-                  {index > 0 && <Separator />}
+      {/* TODO(mock): the switches below aren't saved yet */}
+      <Section title="Sign-in preferences">
+        <Panel>
+          <SettingSwitch
+            defaultSelected
+            title="Confirm sensitive actions with a passkey"
+            description="Ask again before changing your email or removing a passkey."
+          />
+          <SettingSwitch
+            defaultSelected
+            title="Confirm new devices"
+            description="Require approval from a signed-in device when you sign in somewhere new."
+          />
+          <SettingSwitch
+            title="Sign out inactive devices"
+            description="End sessions that have been idle for 30 days."
+          />
+        </Panel>
+      </Section>
 
-                  <SessionRow
-                    session={session}
-                    currentSession={sessions.currentSession}
-                    onRevoke={() => revokeSession.mutate(session.id)}
-                  />
-                </div>
-              ))
-            ) : (
-              <p className="py-4 text-center text-sm text-muted">No active sessions.</p>
-            )}
-          </section>
-
-          {/* Session history */}
-          {!!sessions?.history.length && (
-            <>
-              <Separator />
-
-              <section className="grid gap-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium">Session history</h3>
-                  <Chip size="sm" variant="soft">
-                    {sessions.history.length}
-                  </Chip>
-                </div>
-
-                {sessions.history.map((session, index) => (
-                  <div key={session.id}>
-                    {index > 0 && <Separator />}
-
-                    <SessionRow session={session} currentSession={sessions.currentSession} />
-                  </div>
-                ))}
-              </section>
-            </>
-          )}
-        </Card.Content>
-      </Card>
+      <Section title="Security alerts">
+        <Panel>
+          <SettingSwitch defaultSelected title="Unusual sign-in activity" />
+          <SettingSwitch defaultSelected title="Passkey added or removed" />
+          <SettingSwitch defaultSelected title="Recovery phrase changed" />
+        </Panel>
+      </Section>
     </Page>
   );
 }

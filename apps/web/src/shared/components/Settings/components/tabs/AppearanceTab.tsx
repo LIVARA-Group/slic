@@ -1,226 +1,239 @@
-import {
-  Button,
-  Card,
-  Chip,
-  Form,
-  Label,
-  Radio,
-  RadioGroup,
-  Separator,
-  Skeleton,
-  Slider,
-  Switch,
-} from '@heroui/react';
+import { Button, Form, Label, Radio, RadioGroup, Skeleton, Slider } from '@heroui/react';
+import { Check } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import {
+  ACCENTS,
+  type AccentId,
+  accentSwatch,
+  DENSITIES,
+  type DensityId,
+  initAppearance,
+  resetAppearance,
+  setAppearance,
+  useAppearance,
+} from '../../lib/appearance';
 import { Page } from '../../ui/Page';
+import { Panel, Section } from '../../ui/Section';
 
-const ACCENTS = [
-  { id: 'blue', label: 'Blue', value: null, swatch: 'bg-[oklch(0.62_0.195_254)]' },
-  {
-    id: 'violet',
-    label: 'Violet',
-    value: 'oklch(0.6 0.21 295)',
-    swatch: 'bg-[oklch(0.6_0.21_295)]',
-  },
-  { id: 'pink', label: 'Pink', value: 'oklch(0.64 0.22 350)', swatch: 'bg-[oklch(0.64_0.22_350)]' },
-  { id: 'orange', label: 'Orange', value: 'oklch(0.7 0.18 50)', swatch: 'bg-[oklch(0.7_0.18_50)]' },
-  {
-    id: 'green',
-    label: 'Green',
-    value: 'oklch(0.66 0.17 152)',
-    swatch: 'bg-[oklch(0.66_0.17_152)]',
-  },
+const THEMES = [
+  { id: 'system', label: 'System' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
 ] as const;
+
+type ThemeId = (typeof THEMES)[number]['id'];
 
 const noopSubscribe = () => () => {};
 const first = (value: number | number[]) => (Array.isArray(value) ? value[0] : value);
 
-function setRootVar(name: string, value: string | null) {
-  if (value === null) document.documentElement.style.removeProperty(name);
-  else document.documentElement.style.setProperty(name, value);
+/** Selected tiles get an accent border; unselected ones get a hover tint (never both at once). */
+const tileClass =
+  'w-full rounded-2xl border border-separator transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent/5 not-data-[selected=true]:hover:bg-default/40';
+
+/** A tiny app window. Its title bar uses the live accent, so changing the accent updates previews too. */
+function MiniWindow({ dark }: { dark: boolean }) {
+  const surface = dark ? 'bg-zinc-950' : 'bg-white';
+  const block = dark ? 'bg-zinc-800' : 'bg-zinc-200';
+
+  return (
+    <span className={`flex size-full gap-1.5 p-2 ${surface}`}>
+      <span className={`w-1/4 rounded ${block}`} />
+      <span className="flex flex-1 flex-col gap-1.5 pt-0.5">
+        <span className="h-1.5 w-1/2 rounded bg-accent" />
+        <span className={`h-1.5 w-full rounded ${block}`} />
+        <span className={`h-1.5 w-5/6 rounded ${block}`} />
+      </span>
+    </span>
+  );
 }
 
-function ThemePreview({ dark }: { dark: boolean }) {
+function ThemePreview({ variant }: { variant: ThemeId }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex aspect-16/10 w-full gap-2 rounded-lg border p-2 ${
-        dark ? 'border-zinc-700 bg-zinc-950' : 'border-zinc-200 bg-white'
-      }`}
+      className="relative block aspect-16/10 w-full overflow-hidden rounded-lg border border-separator"
     >
-      <span className={`w-1/4 rounded ${dark ? 'bg-zinc-800' : 'bg-zinc-200'}`} />
-      <span className="flex flex-1 flex-col gap-1.5 pt-0.5">
-        <span className={`h-1.5 w-2/3 rounded ${dark ? 'bg-zinc-600' : 'bg-zinc-300'}`} />
-        <span className={`h-1.5 w-full rounded ${dark ? 'bg-zinc-800' : 'bg-zinc-200'}`} />
-        <span className={`h-1.5 w-5/6 rounded ${dark ? 'bg-zinc-800' : 'bg-zinc-200'}`} />
-      </span>
+      {variant === 'system' ? (
+        <>
+          <MiniWindow dark={false} />
+          {/* dark half fills the bottom-right triangle */}
+          <span className="absolute inset-0 [clip-path:polygon(100%_0,100%_100%,0_100%)]">
+            <MiniWindow dark />
+          </span>
+        </>
+      ) : (
+        <MiniWindow dark={variant === 'dark'} />
+      )}
     </span>
   );
 }
 
 export function AppearanceTab() {
   const { theme, setTheme, resolvedTheme, systemTheme } = useTheme();
+  const appearance = useAppearance();
+
   // next-themes only knows the theme on the client; this avoids a hydration mismatch without state
   const mounted = useSyncExternalStore(
     noopSubscribe,
     () => true,
     () => false,
   );
+  const dark = resolvedTheme === 'dark';
 
-  const followsSystem = theme === 'system';
+  // No-op if the app already called initAppearance() at startup.
+  useEffect(() => initAppearance(), []);
 
   return (
-    <Page title="Appearance" description="Theme and how SLIC looks and feels.">
+    <Page title="Appearance" description="Theme, color and density.">
       <Form
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-8"
         onReset={() => {
           setTheme('system');
-          setRootVar('--accent', null);
-          setRootVar('--focus', null);
-          setRootVar('--radius', null);
-          setRootVar('font-size', null);
+          resetAppearance();
         }}
       >
-        <Card>
-          <Card.Header>
-            <Card.Title className="text-base font-semibold">Theme</Card.Title>
-            <Card.Description>Choose how SLIC looks on this device.</Card.Description>
-          </Card.Header>
+        <Section title="Theme" description="Choose how SLIC looks on this device.">
+          {!mounted ? (
+            <Skeleton className="h-36 rounded-2xl" />
+          ) : (
+            <RadioGroup
+              aria-label="Theme"
+              orientation="horizontal"
+              value={theme ?? 'system'}
+              onChange={setTheme}
+              className="grid grid-cols-3 gap-3"
+            >
+              {THEMES.map((item) => (
+                <Radio key={item.id} value={item.id}>
+                  <Radio.Content className={`flex-col items-stretch gap-2 p-2 ${tileClass}`}>
+                    <ThemePreview variant={item.id} />
+                    <span className="flex items-center gap-2 px-1 pb-1">
+                      <Radio.Control>
+                        <Radio.Indicator />
+                      </Radio.Control>
+                      <Label>{item.label}</Label>
+                      {item.id === 'system' && systemTheme && (
+                        <span className="ml-auto text-xs capitalize text-muted">{systemTheme}</span>
+                      )}
+                    </span>
+                  </Radio.Content>
+                </Radio>
+              ))}
+            </RadioGroup>
+          )}
+        </Section>
 
-          <Card.Content className="gap-5">
-            {!mounted ? (
-              <Skeleton className="h-32 rounded-2xl" />
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Switch
-                    isSelected={followsSystem}
-                    onChange={(on) => setTheme(on ? 'system' : (resolvedTheme ?? 'light'))}
-                  >
-                    <Switch.Content>
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
-                      <Label>Match my system</Label>
-                    </Switch.Content>
-                  </Switch>
-
-                  {systemTheme && (
-                    <Chip size="sm" variant="soft">
-                      System is {systemTheme}
-                    </Chip>
-                  )}
-                </div>
-
-                <RadioGroup
-                  aria-label="Theme"
-                  orientation="horizontal"
-                  isDisabled={followsSystem}
-                  value={followsSystem ? (resolvedTheme ?? 'light') : (theme ?? 'light')}
-                  onChange={setTheme}
-                  className="grid grid-cols-2 gap-3"
-                >
-                  {(
-                    [
-                      { id: 'light', label: 'Light', dark: false },
-                      { id: 'dark', label: 'Dark', dark: true },
-                    ] as const
-                  ).map((item) => (
-                    <Radio key={item.id} value={item.id}>
-                      <Radio.Content className="w-full flex-col items-stretch gap-2 rounded-2xl border border-separator p-2 data-[selected=true]:border-accent data-[selected=true]:bg-accent/5 data-[disabled=true]:opacity-50">
-                        <ThemePreview dark={item.dark} />
-                        <span className="flex items-center gap-2 px-1 pb-1">
-                          <Radio.Control>
-                            <Radio.Indicator />
-                          </Radio.Control>
-                          <Label>{item.label}</Label>
-                        </span>
-                      </Radio.Content>
-                    </Radio>
-                  ))}
-                </RadioGroup>
-              </>
-            )}
-          </Card.Content>
-        </Card>
-
-        <Card>
-          <Card.Header>
-            <Card.Title className="text-base font-semibold">Interface</Card.Title>
-            <Card.Description>
-              These apply instantly. Use Reset to go back to defaults.
-            </Card.Description>
-          </Card.Header>
-
-          <Card.Content className="gap-6">
+        <Section title="Accent color" description="Used for buttons, links and focus rings.">
+          {!mounted ? (
+            <Skeleton className="h-24 rounded-2xl" />
+          ) : (
             <RadioGroup
               aria-label="Accent color"
-              defaultValue="blue"
-              className="flex-col gap-3"
-              onChange={(id) => {
-                const accent = ACCENTS.find((item) => item.id === id);
-                setRootVar('--accent', accent?.value ?? null);
-                setRootVar('--focus', accent?.value ?? null);
-              }}
+              orientation="horizontal"
+              value={appearance.accent}
+              onChange={(id) => setAppearance({ accent: id as AccentId })}
+              className="grid grid-cols-3 gap-2 sm:grid-cols-6"
             >
-              <Label>Accent color</Label>
-              <div className="flex flex-wrap gap-3">
-                {ACCENTS.map((accent) => (
-                  <Radio key={accent.id} value={accent.id} aria-label={accent.label}>
-                    <Radio.Content className="group">
+              {ACCENTS.map((accent) => {
+                const tone = accentSwatch(accent, dark);
+
+                return (
+                  <Radio key={accent.id} value={accent.id}>
+                    <Radio.Content
+                      className={`group flex-col items-center gap-2 rounded-xl p-3 ${tileClass}`}
+                    >
                       <span
-                        className={`block size-8 rounded-full ring-offset-2 ring-offset-background transition-shadow group-data-[focus-visible=true]:ring-2 group-data-[focus-visible=true]:ring-focus group-data-[selected=true]:ring-2 group-data-[selected=true]:ring-foreground ${accent.swatch}`}
-                      />
+                        aria-hidden="true"
+                        style={{ backgroundColor: tone.accent, color: tone.foreground }}
+                        className="grid size-8 place-items-center rounded-full transition-transform group-hover:scale-110 motion-reduce:transition-none"
+                      >
+                        <Check
+                          size={16}
+                          strokeWidth={3}
+                          className="opacity-0 group-data-[selected=true]:opacity-100"
+                        />
+                      </span>
+                      <span className="text-xs font-medium">{accent.label}</span>
                     </Radio.Content>
                   </Radio>
-                ))}
-              </div>
+                );
+              })}
             </RadioGroup>
+          )}
+        </Section>
 
-            <Separator />
-
-            <Slider
-              defaultValue={0.5}
-              minValue={0}
-              maxValue={1}
-              step={0.125}
-              onChange={(value) => setRootVar('--radius', `${first(value)}rem`)}
-            >
-              <div className="flex items-center justify-between">
-                <Label>Corner radius</Label>
-                <Slider.Output />
-              </div>
-              <Slider.Track>
-                <Slider.Fill />
-                <Slider.Thumb />
-              </Slider.Track>
-            </Slider>
-
-            <Slider
-              defaultValue={16}
-              minValue={14}
-              maxValue={18}
-              step={1}
-              onChange={(value) => setRootVar('font-size', `${first(value)}px`)}
-            >
-              <div className="flex items-center justify-between">
-                <Label>Text size</Label>
-                <Slider.Output />
-              </div>
-              <Slider.Track>
-                <Slider.Fill />
-                <Slider.Thumb />
-              </Slider.Track>
-            </Slider>
-          </Card.Content>
-
-          <Card.Footer className="justify-end">
-            <Button type="reset" variant="tertiary">
+        <Section
+          title="Interface"
+          description="Changes apply instantly and are remembered on this device."
+          action={
+            <Button type="reset" size="sm" variant="tertiary">
               Reset to defaults
             </Button>
-          </Card.Footer>
-        </Card>
+          }
+        >
+          <RadioGroup
+            aria-label="Density"
+            orientation="horizontal"
+            value={appearance.density}
+            onChange={(id) => setAppearance({ density: id as DensityId })}
+            className="grid grid-cols-3 gap-2"
+          >
+            {DENSITIES.map((density) => (
+              <Radio key={density.id} value={density.id}>
+                <Radio.Content className={`flex-col items-stretch gap-1 rounded-xl p-3 ${tileClass}`}>
+                  <span className="flex items-center gap-2">
+                    <Radio.Control>
+                      <Radio.Indicator />
+                    </Radio.Control>
+                    <Label>{density.label}</Label>
+                  </span>
+                  <span className="pl-6 text-xs text-muted">{density.description}</span>
+                </Radio.Content>
+              </Radio>
+            ))}
+          </RadioGroup>
+
+          <Panel>
+            <div className="p-4">
+              <Slider
+                value={appearance.radius}
+                minValue={0}
+                maxValue={1}
+                step={0.125}
+                onChange={(value) => setAppearance({ radius: first(value) })}
+              >
+                <div className="flex items-center justify-between">
+                  <Label>Corner radius</Label>
+                  <Slider.Output />
+                </div>
+                <Slider.Track>
+                  <Slider.Fill />
+                  <Slider.Thumb />
+                </Slider.Track>
+              </Slider>
+            </div>
+
+            <div className="p-4">
+              <Slider
+                value={appearance.fontSize}
+                minValue={14}
+                maxValue={18}
+                step={1}
+                onChange={(value) => setAppearance({ fontSize: first(value) })}
+              >
+                <div className="flex items-center justify-between">
+                  <Label>Text size</Label>
+                  <Slider.Output />
+                </div>
+                <Slider.Track>
+                  <Slider.Fill />
+                  <Slider.Thumb />
+                </Slider.Track>
+              </Slider>
+            </div>
+          </Panel>
+        </Section>
       </Form>
     </Page>
   );

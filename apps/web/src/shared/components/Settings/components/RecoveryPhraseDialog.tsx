@@ -40,25 +40,35 @@ function RecoveryPhraseBody({ onSaved }: { onSaved?: (words: string[]) => void }
               </Alert.Description>
             </Alert.Content>
           </Alert>
-          <Switch>
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <Label>Show words</Label>
-            </Switch.Content>
-          </Switch>
-          <ol className="grid grid-cols-2 gap-2 blur-md transition-[filter] select-none group-has-[input:checked]:blur-none group-has-[input:checked]:select-text sm:grid-cols-3">
-            {words.map((word, index) => (
-              <li
-                key={`${index}-${word}`}
-                className="flex items-baseline gap-2 rounded-xl bg-default px-3 py-2"
-              >
-                <span className="w-4 text-right text-xs tabular-nums text-muted">{index + 1}</span>
-                <span className="font-mono text-sm">{word}</span>
-              </li>
-            ))}
-          </ol>
+
+          <div className="flex items-center justify-between rounded-xl border border-separator px-3 py-2.5">
+            <Switch>
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <Label>Show words</Label>
+              </Switch.Content>
+            </Switch>
+            <span className="text-xs text-muted">12 words</span>
+          </div>
+
+          <div className="relative">
+            <ol className="grid grid-cols-2 gap-2 blur-md transition-[filter] select-none group-has-[input:checked]:blur-none group-has-[input:checked]:select-text sm:grid-cols-3">
+              {words.map((word, index) => (
+                <li
+                  key={`${index}-${word}`}
+                  className="flex items-baseline gap-2.5 rounded-xl border border-separator bg-default/40 px-3 py-2.5"
+                >
+                  <span className="w-4 text-right text-xs tabular-nums text-muted">{index + 1}</span>
+                  <span className="font-mono text-sm">{word}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm font-medium group-has-[input:checked]:hidden">
+              Words are hidden
+            </p>
+          </div>
         </div>
       </Modal.Body>
       <Modal.Footer className="flex-wrap">

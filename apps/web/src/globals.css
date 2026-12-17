@@ -11,6 +11,7 @@
   :root {
     /* Darker accent for WCAG AA contrast with light foreground */
     --accent: oklch(0.5 0.195 253.83);
+    --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);
   }
 
   :root:not(.dark):not([data-theme="dark"]),
