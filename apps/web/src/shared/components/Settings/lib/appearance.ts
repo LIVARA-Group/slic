@@ -79,7 +79,12 @@ export const DENSITIES: readonly {
 }[] = [
   { id: 'compact', label: 'Compact', description: 'Fits more on screen', spacing: '0.225rem' },
   { id: 'default', label: 'Default', description: 'Balanced', spacing: null },
-  { id: 'comfortable', label: 'Comfortable', description: 'More breathing room', spacing: '0.275rem' },
+  {
+    id: 'comfortable',
+    label: 'Comfortable',
+    description: 'More breathing room',
+    spacing: '0.275rem',
+  },
 ];
 
 export interface Appearance {

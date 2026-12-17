@@ -14,7 +14,7 @@ if (!rootElement) {
   throw new Error('Missing #root element');
 }
 
-initAppearance()
+initAppearance();
 
 createRoot(rootElement).render(
   <StrictMode>

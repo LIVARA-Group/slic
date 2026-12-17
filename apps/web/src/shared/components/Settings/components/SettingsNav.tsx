@@ -19,8 +19,7 @@ const itemClass = [
 
 const normalTone =
   'text-foreground/75 hover:bg-default/60 hover:text-foreground aria-[current=page]:bg-default aria-[current=page]:text-foreground';
-const dangerTone =
-  'text-danger hover:bg-danger/10 aria-[current=page]:bg-danger/10';
+const dangerTone = 'text-danger hover:bg-danger/10 aria-[current=page]:bg-danger/10';
 
 export function SettingsNav({ user, active, onSelect, className = '' }: Props) {
   return (

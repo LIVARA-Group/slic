@@ -60,7 +60,9 @@ function RecoveryPhraseBody({ onSaved }: { onSaved?: (words: string[]) => void }
                   key={`${index}-${word}`}
                   className="flex items-baseline gap-2.5 rounded-xl border border-separator bg-default/40 px-3 py-2.5"
                 >
-                  <span className="w-4 text-right text-xs tabular-nums text-muted">{index + 1}</span>
+                  <span className="w-4 text-right text-xs tabular-nums text-muted">
+                    {index + 1}
+                  </span>
                   <span className="font-mono text-sm">{word}</span>
                 </li>
               ))}

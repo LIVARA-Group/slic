@@ -81,7 +81,10 @@ export function SessionRow({
           <Detail label="Created" value={formatDateTime(session.createdAt)} />
           <Detail label="Last activity" value={formatDateTime(session.updatedAt)} />
           <Detail label="Expires" value={formatDateTime(session.expiresAt)} />
-          <Detail label="Revoked" value={session.revokedAt ? formatDateTime(session.revokedAt) : '—'} />
+          <Detail
+            label="Revoked"
+            value={session.revokedAt ? formatDateTime(session.revokedAt) : '—'}
+          />
           <Detail wide mono label="Session ID" value={session.id} />
         </DetailGroup>
       </DetailList>

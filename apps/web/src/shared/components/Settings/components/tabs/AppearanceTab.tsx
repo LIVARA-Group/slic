@@ -181,7 +181,9 @@ export function AppearanceTab() {
           >
             {DENSITIES.map((density) => (
               <Radio key={density.id} value={density.id}>
-                <Radio.Content className={`flex-col items-stretch gap-1 rounded-xl p-3 ${tileClass}`}>
+                <Radio.Content
+                  className={`flex-col items-stretch gap-1 rounded-xl p-3 ${tileClass}`}
+                >
                   <span className="flex items-center gap-2">
                     <Radio.Control>
                       <Radio.Indicator />

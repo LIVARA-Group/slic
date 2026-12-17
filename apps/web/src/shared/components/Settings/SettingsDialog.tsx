@@ -43,11 +43,7 @@ export function SettingsDialog({
         return <ProfileTab user={user} onUpdateProfile={onUpdateProfile} />;
       case 'account':
         return (
-          <AccountTab
-            user={user}
-            onUpdateProfile={onUpdateProfile}
-            onVerifyEmail={onVerifyEmail}
-          />
+          <AccountTab user={user} onUpdateProfile={onUpdateProfile} onVerifyEmail={onVerifyEmail} />
         );
       case 'security':
         return (
