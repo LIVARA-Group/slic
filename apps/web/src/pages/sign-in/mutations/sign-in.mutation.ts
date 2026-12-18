@@ -1,9 +1,9 @@
 import { toast } from '@heroui/react';
 import {
+  type PasskeyAuthenticationRequest,
   type SignInAccountRequest,
   signInAccountResponseSchema,
   successResponseSchema,
-  type VerifyAuthenticationRequest,
 } from '@repo/shared';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useMutation } from '@tanstack/react-query';
@@ -31,7 +31,7 @@ export function useSignInMutation() {
         optionsJSON: authentication.options,
       });
 
-      const verification: VerifyAuthenticationRequest = {
+      const verification: PasskeyAuthenticationRequest = {
         flowId: authentication.flowId,
         response,
       };

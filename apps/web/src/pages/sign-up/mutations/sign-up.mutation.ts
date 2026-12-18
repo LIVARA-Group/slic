@@ -1,9 +1,9 @@
 import { toast } from '@heroui/react';
 import {
+  type PasskeyRegistrationRequest,
   type SignUpAccountRequest,
   signUpAccountResponseSchema,
   successResponseSchema,
-  type VerifyRegistrationRequest,
 } from '@repo/shared';
 import { startRegistration } from '@simplewebauthn/browser';
 import { useMutation } from '@tanstack/react-query';
@@ -29,7 +29,7 @@ export function useSignUpMutation() {
         optionsJSON: registration.options,
       });
 
-      const verification: VerifyRegistrationRequest = {
+      const verification: PasskeyRegistrationRequest = {
         flowId: registration.flowId,
         response,
       };
