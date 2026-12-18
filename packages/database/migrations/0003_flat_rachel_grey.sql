@@ -1,0 +1,1 @@
+ALTER TYPE "public"."auth_challenge_purpose" ADD VALUE 'passkey-registration';

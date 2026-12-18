@@ -35,13 +35,13 @@ import { ChallengeStoreService } from '../challenge/challenge.service.js';
 import { EmailVerificationService } from '../email/email-verification.service.js';
 import { RegistrationFlowService } from '../registration/registration-flow.service.js';
 import { SessionService } from '../session/session.service.js';
+import type { SessionMetadata } from '../session/session.types.js';
 
-const AUTHENTICATION_CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5m
+const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5m
 
-export interface RequestMetadata {
-  userAgent?: string;
-  ipAddress?: string;
-}
+type AuthenticationOptionsParams = Parameters<typeof generateAuthenticationOptions>[0];
+
+type RegistrationOptionsParams = Parameters<typeof generateRegistrationOptions>[0];
 
 @Injectable()
 export class PasskeyService {
@@ -56,6 +56,62 @@ export class PasskeyService {
     private readonly emailVerification: EmailVerificationService,
     private readonly config: ConfigService<Env, true>,
   ) {}
+
+  private async createAuthenticationOptions(params: {
+    accountId: Account['id'] | null;
+    sessionId?: Session['id'];
+    purpose: 'authentication' | 'reauthentication';
+    allowCredentials?: AuthenticationOptionsParams['allowCredentials'];
+  }) {
+    const rpID = this.config.get('WEBAUTHN_RP_ID', {
+      infer: true,
+    });
+
+    const options = await generateAuthenticationOptions({
+      rpID,
+      allowCredentials: params.allowCredentials ?? [],
+      userVerification: 'required',
+    });
+
+    const flowId = randomUUID();
+    const expiresAt = new Date(Date.now() + CHALLENGE_TTL_MS);
+
+    await this.challengeStore.create({
+      flowId,
+      accountId: params.accountId,
+      sessionId: params.sessionId,
+      challenge: options.challenge,
+      purpose: params.purpose,
+      expiresAt,
+    });
+
+    return { flowId, options };
+  }
+
+  private generatePasskeyRegistrationOptions(params: {
+    account: Pick<Account, 'id' | 'username'>;
+    userVerification: 'preferred' | 'required';
+    excludeCredentials?: RegistrationOptionsParams['excludeCredentials'];
+  }) {
+    const rpID = this.config.get('WEBAUTHN_RP_ID', {
+      infer: true,
+    });
+
+    return generateRegistrationOptions({
+      rpName: 'SLIC',
+      rpID,
+      userName: params.account.username,
+      userDisplayName: params.account.username,
+      userID: new Uint8Array(Buffer.from(params.account.id.replaceAll('-', ''), 'hex')),
+      attestationType: 'none',
+      preferredAuthenticatorType: 'remoteDevice',
+      authenticatorSelection: {
+        residentKey: 'required',
+        userVerification: params.userVerification,
+      },
+      excludeCredentials: params.excludeCredentials,
+    });
+  }
 
   /**
    * Get account passkeys.
@@ -108,27 +164,15 @@ export class PasskeyService {
    * Starts passkey registration.
    */
   async createRegistration(body: SignUpAccountRequest) {
-    const rpID = this.config.get('WEBAUTHN_RP_ID', {
-      infer: true,
-    });
-
     // Create temporary registration data.
     const flow = await this.registrationFlow.create(body);
 
-    const options = await generateRegistrationOptions({
-      rpName: 'SLIC',
-      rpID,
-      userName: flow.username,
-      userDisplayName: flow.username,
-      userID: new Uint8Array(Buffer.from(flow.userId.replaceAll('-', ''), 'hex')),
-      attestationType: 'none',
-
-      preferredAuthenticatorType: 'remoteDevice',
-
-      authenticatorSelection: {
-        residentKey: 'required',
-        userVerification: 'preferred',
+    const options = await this.generatePasskeyRegistrationOptions({
+      account: {
+        id: flow.userId,
+        username: flow.username,
       },
+      userVerification: 'preferred',
     });
 
     // Store challenge separately from account.
@@ -152,7 +196,7 @@ export class PasskeyService {
   async verifyRegistration(
     flowId: AuthChallenge['flowId'],
     response: RegistrationResponseJSON,
-    metadata: RequestMetadata = {},
+    metadata: SessionMetadata = {},
   ): Promise<{ token: string }> {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
       infer: true,
@@ -242,6 +286,7 @@ export class PasskeyService {
           transports: credential.transports ?? response.response.transports ?? [],
           deviceType: credentialDeviceType,
           backedUp: credentialBackedUp,
+          lastUsedAt: now,
         })
         .returning();
 
@@ -295,10 +340,6 @@ export class PasskeyService {
    * Starts username-based passkey authentication.
    */
   async createAuthentication(username: Account['username']) {
-    const rpID = this.config.get('WEBAUTHN_RP_ID', {
-      infer: true,
-    });
-
     const account = await this.database.query.accounts.findFirst({
       where: eq(accounts.username, username),
       columns: {
@@ -322,71 +363,36 @@ export class PasskeyService {
       throw new UnauthorizedException('Invalid username or passkey');
     }
 
-    const options = await generateAuthenticationOptions({
-      rpID,
+    return this.createAuthenticationOptions({
+      accountId: account.id,
+      purpose: 'authentication',
       allowCredentials: credentials.map((credential) => ({
         id: credential.credentialId,
+        transports: credential.transports,
       })),
-      userVerification: 'required',
     });
-
-    const flowId = randomUUID();
-
-    const expiresAt = new Date(Date.now() + AUTHENTICATION_CHALLENGE_TTL_MS);
-
-    await this.challengeStore.create({
-      flowId,
-      accountId: account.id,
-      challenge: options.challenge,
-      purpose: 'authentication',
-      expiresAt,
-    });
-
-    return {
-      flowId,
-      options,
-    };
   }
 
   /**
    * Starts discoverable passkey authentication.
    */
-  async createDiscoverableAuthentication() {
-    const rpID = this.config.get('WEBAUTHN_RP_ID', {
-      infer: true,
-    });
-
-    const options = await generateAuthenticationOptions({
-      rpID,
-      allowCredentials: [],
-      userVerification: 'required',
-    });
-
-    const flowId = randomUUID();
-
-    const expiresAt = new Date(Date.now() + AUTHENTICATION_CHALLENGE_TTL_MS);
-
-    await this.challengeStore.create({
-      flowId,
+  createDiscoverableAuthentication() {
+    return this.createAuthenticationOptions({
       accountId: null,
-      challenge: options.challenge,
       purpose: 'authentication',
-      expiresAt,
     });
-
-    return {
-      flowId,
-      options,
-    };
   }
 
   /**
    * Verifies username-based passkey authentication.
    */
+  /**
+   * Verifies username-based or discoverable passkey authentication.
+   */
   async verifyAuthentication(
     flowId: AuthChallenge['flowId'],
     response: AuthenticationResponseJSON,
-    metadata: RequestMetadata = {},
+    metadata: SessionMetadata = {},
   ): Promise<{ token: string }> {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
       infer: true,
@@ -418,7 +424,7 @@ export class PasskeyService {
         throw new UnauthorizedException('Invalid or expired authentication');
       }
 
-      // Find credential.
+      // Find and lock credential.
       const conditions = [eq(passkeys.credentialId, response.id)];
 
       if (challenge.accountId) {
@@ -444,7 +450,6 @@ export class PasskeyService {
           throw new UnauthorizedException('Missing passkey user handle');
         }
 
-        // Must match the userID used during registration.
         const receivedUserId = Buffer.from(userHandle, 'base64url');
         const expectedUserId = Buffer.from(credential.accountId.replaceAll('-', ''), 'hex');
 
@@ -473,14 +478,15 @@ export class PasskeyService {
 
       const { authenticationInfo } = verification;
 
-      // Update credential counter and backup state.
+      // Update passkey usage metadata.
       await tx
         .update(passkeys)
         .set({
           counter: authenticationInfo.newCounter,
           backedUp: authenticationInfo.credentialBackedUp,
+          lastUsedAt: now,
         })
-        .where(eq(passkeys.credentialId, credential.credentialId));
+        .where(eq(passkeys.id, credential.id));
 
       // Consume challenge.
       await tx
@@ -502,11 +508,11 @@ export class PasskeyService {
     return { token };
   }
 
+  /**
+   * Starts passkey reauthentication for the current session.
+   */
   async createReauthentication(accountId: Account['id'], sessionId: Session['id']) {
-    const rpID = this.config.get('WEBAUTHN_RP_ID', {
-      infer: true,
-    });
-
+    // Get active session and its passkey.
     const [session] = await this.database
       .select({
         passkeyId: sessions.passkeyId,
@@ -526,6 +532,7 @@ export class PasskeyService {
       throw new UnauthorizedException('Session passkey not found');
     }
 
+    // Get the passkey associated with this session.
     const [credential] = await this.database
       .select({
         credentialId: passkeys.credentialId,
@@ -539,32 +546,22 @@ export class PasskeyService {
       throw new UnauthorizedException('Passkey not found');
     }
 
-    const options = await generateAuthenticationOptions({
-      rpID,
+    return this.createAuthenticationOptions({
+      accountId,
+      sessionId,
+      purpose: 'reauthentication',
       allowCredentials: [
         {
           id: credential.credentialId,
           transports: credential.transports,
         },
       ],
-      userVerification: 'required',
     });
-
-    const flowId = randomUUID();
-    const expiresAt = new Date(Date.now() + AUTHENTICATION_CHALLENGE_TTL_MS);
-
-    await this.challengeStore.create({
-      flowId,
-      accountId,
-      sessionId,
-      challenge: options.challenge,
-      purpose: 'reauthentication',
-      expiresAt,
-    });
-
-    return { flowId, options };
   }
 
+  /**
+   * Verifies passkey reauthentication for the current session.
+   */
   async verifyReauthentication(
     accountId: Account['id'],
     sessionId: Session['id'],
@@ -582,7 +579,7 @@ export class PasskeyService {
     await this.database.transaction(async (tx) => {
       const now = new Date();
 
-      // Lock challenge.
+      // Lock reauthentication challenge.
       const [challenge] = await tx
         .select()
         .from(authChallenges)
@@ -603,7 +600,7 @@ export class PasskeyService {
         throw new UnauthorizedException('Invalid or expired reauthentication');
       }
 
-      // Get the passkey associated with current session.
+      // Lock current session.
       const [session] = await tx
         .select({
           passkeyId: sessions.passkeyId,
@@ -617,13 +614,14 @@ export class PasskeyService {
             gt(sessions.expiresAt, now),
           ),
         )
-        .limit(1);
+        .limit(1)
+        .for('update');
 
       if (!session?.passkeyId) {
         throw new UnauthorizedException('Session passkey not found');
       }
 
-      // Lock passkey.
+      // Lock passkey associated with current session.
       const [credential] = await tx
         .select()
         .from(passkeys)
@@ -661,7 +659,7 @@ export class PasskeyService {
 
       const { authenticationInfo } = verification;
 
-      // Update passkey verification state.
+      // Update passkey usage metadata.
       await tx
         .update(passkeys)
         .set({
@@ -671,7 +669,193 @@ export class PasskeyService {
         })
         .where(eq(passkeys.id, credential.id));
 
+      // Update reauthentication timestamp for this session only.
+      await tx
+        .update(sessions)
+        .set({
+          reauthenticatedAt: now,
+        })
+        .where(
+          and(
+            eq(sessions.id, sessionId),
+            eq(sessions.accountId, accountId),
+            isNull(sessions.revokedAt),
+            gt(sessions.expiresAt, now),
+          ),
+        );
+
       // Consume challenge.
+      await tx
+        .update(authChallenges)
+        .set({
+          consumedAt: now,
+        })
+        .where(eq(authChallenges.id, challenge.id));
+    });
+  }
+
+  /**
+   * Starts registration of an additional account passkey.
+   */
+  async createPasskeyRegistration(accountId: Account['id'], sessionId: Session['id']) {
+    const [account] = await this.database
+      .select({
+        id: accounts.id,
+        username: accounts.username,
+      })
+      .from(accounts)
+      .where(eq(accounts.id, accountId))
+      .limit(1);
+
+    if (!account) {
+      throw new UnauthorizedException('Account not found');
+    }
+
+    // Get existing credentials to prevent registering them again.
+    const existingPasskeys = await this.database
+      .select({
+        credentialId: passkeys.credentialId,
+      })
+      .from(passkeys)
+      .where(eq(passkeys.accountId, accountId));
+
+    const options = await this.generatePasskeyRegistrationOptions({
+      account,
+      userVerification: 'required',
+      excludeCredentials: existingPasskeys.map((passkey) => ({
+        id: passkey.credentialId,
+      })),
+    });
+
+    const flowId = randomUUID();
+    const expiresAt = new Date(Date.now() + CHALLENGE_TTL_MS);
+
+    await this.challengeStore.create({
+      flowId,
+      accountId,
+      sessionId,
+      challenge: options.challenge,
+      purpose: 'passkey-registration',
+      expiresAt,
+    });
+
+    return {
+      flowId,
+      options,
+    };
+  }
+
+  /**
+   * Verifies and saves an additional account passkey.
+   */
+  async verifyPasskeyRegistration(
+    accountId: Account['id'],
+    sessionId: Session['id'],
+    flowId: AuthChallenge['flowId'],
+    response: RegistrationResponseJSON,
+  ): Promise<void> {
+    const rpID = this.config.get('WEBAUTHN_RP_ID', {
+      infer: true,
+    });
+
+    const expectedOrigin = this.config.get('WEBAUTHN_ORIGIN', {
+      infer: true,
+    });
+
+    await this.database.transaction(async (tx) => {
+      const now = new Date();
+
+      // Lock registration challenge.
+      const [challenge] = await tx
+        .select()
+        .from(authChallenges)
+        .where(
+          and(
+            eq(authChallenges.flowId, flowId),
+            eq(authChallenges.accountId, accountId),
+            eq(authChallenges.sessionId, sessionId),
+            eq(authChallenges.purpose, 'passkey-registration'),
+            isNull(authChallenges.consumedAt),
+            gt(authChallenges.expiresAt, now),
+          ),
+        )
+        .limit(1)
+        .for('update');
+
+      if (!challenge) {
+        throw new BadRequestException('Invalid or expired passkey registration');
+      }
+
+      // Verify that the session is still active.
+      const [session] = await tx
+        .select({
+          id: sessions.id,
+        })
+        .from(sessions)
+        .where(
+          and(
+            eq(sessions.id, sessionId),
+            eq(sessions.accountId, accountId),
+            isNull(sessions.revokedAt),
+            gt(sessions.expiresAt, now),
+          ),
+        )
+        .limit(1)
+        .for('update');
+
+      if (!session) {
+        throw new UnauthorizedException('Session expired or revoked');
+      }
+
+      // Verify WebAuthn registration response.
+      const verification = await verifyRegistrationResponse({
+        response,
+        expectedChallenge: challenge.challenge,
+        expectedOrigin,
+        expectedRPID: rpID,
+      });
+
+      if (!verification.verified || !verification.registrationInfo) {
+        throw new BadRequestException('Passkey registration failed');
+      }
+
+      const { credential, credentialDeviceType, credentialBackedUp } =
+        verification.registrationInfo;
+
+      // Prevent duplicate credential registration.
+      const [existingPasskey] = await tx
+        .select({
+          id: passkeys.id,
+        })
+        .from(passkeys)
+        .where(eq(passkeys.credentialId, credential.id))
+        .limit(1);
+
+      if (existingPasskey) {
+        throw new ConflictException('Passkey already registered');
+      }
+
+      // Save new passkey.
+      const [createdPasskey] = await tx
+        .insert(passkeys)
+        .values({
+          accountId,
+          credentialId: credential.id,
+          publicKey: Buffer.from(credential.publicKey),
+          counter: credential.counter,
+          transports: credential.transports ?? response.response.transports ?? [],
+          deviceType: credentialDeviceType,
+          backedUp: credentialBackedUp,
+        })
+        .returning({
+          id: passkeys.id,
+        });
+
+      if (!createdPasskey) {
+        throw new ConflictException('Unable to create passkey');
+      }
+
+      // Consume registration challenge.
       await tx
         .update(authChallenges)
         .set({

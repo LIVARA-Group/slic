@@ -34,6 +34,10 @@ export const sessions = pgTable(
       onDelete: 'set null',
     }),
 
+    reauthenticatedAt: timestamp('reauthenticated_at', {
+      withTimezone: true,
+    }),
+
     expiresAt: timestamp('expires_at', {
       withTimezone: true,
       mode: 'date',

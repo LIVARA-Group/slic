@@ -6,6 +6,7 @@ import { ChallengeStoreService } from './challenge/challenge.service.js';
 import { EmailVerificationController } from './email/email.verification.controller.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
 import { GeoIpService } from './geoip/geoip.service.js';
+import { PasskeyController } from './passkey/passkey.controller.js';
 import { PasskeyService } from './passkey/passkey.service.js';
 import { RecoveryController } from './recovery/recovery.controller.js';
 import { RecoveryService } from './recovery/recovery.service.js';
@@ -24,6 +25,7 @@ import { SettingsService } from './settings/settings.service.js';
     SessionController,
     EmailVerificationController,
     SettingsController,
+    PasskeyController,
   ],
   providers: [
     AccountService,

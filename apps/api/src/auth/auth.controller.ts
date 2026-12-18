@@ -2,11 +2,11 @@ import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common
 import { ConfigService } from '@nestjs/config';
 import type {
   AuthWhoamiResponse,
+  PasskeyAuthenticationRequest,
+  PasskeyRegistrationRequest,
   SignInAccountRequest,
   SignUpAccountRequest,
   SuccessResponse,
-  VerifyAuthenticationRequest,
-  VerifyRegistrationRequest,
 } from '@repo/shared';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 import type { Request, Response } from 'express';
@@ -37,7 +37,7 @@ export class AuthController {
 
   @Post('sign-up/verify')
   async verifyRegistration(
-    @Body() body: VerifyRegistrationRequest,
+    @Body() body: PasskeyRegistrationRequest,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SuccessResponse> {
@@ -62,7 +62,7 @@ export class AuthController {
 
   @Post('sign-in/verify')
   async verifyAuthentication(
-    @Body() body: VerifyAuthenticationRequest,
+    @Body() body: PasskeyAuthenticationRequest,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SuccessResponse> {

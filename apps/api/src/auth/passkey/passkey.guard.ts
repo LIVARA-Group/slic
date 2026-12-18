@@ -5,7 +5,7 @@ import {
   Inject,
   Injectable,
 } from '@nestjs/common';
-import { type Database, passkeys, sessions } from '@repo/database';
+import { type Database, sessions } from '@repo/database';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { DRIZZLE } from '../../database/database.constants.js';
 import type { AuthenticatedRequest } from '../session/session.types.js';
@@ -24,30 +24,25 @@ export class RecentAuthenticationGuard implements CanActivate {
     const { id: sessionId, accountId } = request.auth.session;
 
     const now = new Date();
+    const threshold = new Date(now.getTime() - REAUTHENTICATION_TTL_MS);
 
-    const [result] = await this.database
+    const [session] = await this.database
       .select({
-        lastUsedAt: passkeys.lastUsedAt,
+        reauthenticatedAt: sessions.reauthenticatedAt,
       })
       .from(sessions)
-      .innerJoin(passkeys, eq(sessions.passkeyId, passkeys.id))
       .where(
         and(
           eq(sessions.id, sessionId),
           eq(sessions.accountId, accountId),
           isNull(sessions.revokedAt),
           gt(sessions.expiresAt, now),
-          eq(passkeys.accountId, accountId),
+          gt(sessions.reauthenticatedAt, threshold),
         ),
       )
       .limit(1);
 
-    const isRecentlyAuthenticated =
-      result?.lastUsedAt !== null &&
-      result?.lastUsedAt !== undefined &&
-      now.getTime() - result.lastUsedAt.getTime() < REAUTHENTICATION_TTL_MS;
-
-    if (!isRecentlyAuthenticated) {
+    if (!session) {
       throw new ForbiddenException({
         code: 'RECENT_AUTHENTICATION_REQUIRED',
         message: 'Passkey verification required',
