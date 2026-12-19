@@ -2,6 +2,7 @@ import { Chip } from '@heroui/react';
 import type { PasskeySchema } from '@repo/shared';
 import { Fingerprint, ShieldCheck } from 'lucide-react';
 import { formatDateTime, formatDeviceType, formatTransport } from '../lib/format';
+import { useRemovePasskeyMutation } from '../mutations/passkey/remove-passkey.mutation';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { Detail, DetailGroup, DetailList } from '../ui/Detail';
 import { ExpandableRow } from '../ui/ExpandableRow';
@@ -10,15 +11,14 @@ function shortenId(value: string) {
   return value.length > 24 ? `${value.slice(0, 12)}...${value.slice(-8)}` : value;
 }
 
-export function PasskeyRow({
-  passkey,
-  activePasskey,
-  onRemove,
-}: {
+interface Props {
   passkey: PasskeySchema;
   activePasskey: string | null;
-  onRemove?: (id: string) => void;
-}) {
+}
+
+export function PasskeyRow({ passkey, activePasskey }: Props) {
+  const { mutate, isPending } = useRemovePasskeyMutation();
+
   const isActive = passkey.id === activePasskey;
   const deviceType = formatDeviceType(passkey.deviceType);
   const lastUsed = passkey.lastUsedAt ? formatDateTime(passkey.lastUsedAt) : 'Never';
@@ -41,7 +41,12 @@ export function PasskeyRow({
           title={`Remove ${passkey.name ?? 'passkey'}?`}
           description="This passkey will no longer be able to authenticate your account."
           confirmLabel="Remove passkey"
-          onConfirm={() => onRemove?.(passkey.id)}
+          onConfirm={() =>
+            mutate({
+              id: passkey.id,
+            })
+          }
+          isPending={isPending}
         />
       }
     >

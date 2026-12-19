@@ -43,6 +43,8 @@ export const passkeys = pgTable(
       mode: 'date',
     }),
 
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+
     ...timestamps(),
   },
   (table) => [index('passkeys_account_id_idx').on(table.accountId)],

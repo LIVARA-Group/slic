@@ -43,7 +43,7 @@ export const passkeyRegistrationResponseSchema = z.object({
   options: passkeyRegistrationOptionsSchema,
 });
 
-export type PaskeyRegistrationResponse = z.infer<typeof passkeyRegistrationResponseSchema>;
+export type PasskeyRegistrationResponse = z.infer<typeof passkeyRegistrationResponseSchema>;
 
 export const passkeyAuthenticationResponseSchema = z.object({
   flowId: z.uuid(),

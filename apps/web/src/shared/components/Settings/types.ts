@@ -6,6 +6,5 @@ export type SettingsDialogProps = {
   onOpen?: () => void;
   onUpdateProfile?: (values: { username: string; email: string }) => void;
   onVerifyEmail?: () => void;
-  onRemovePasskey?: (id: string) => void;
   onRecoveryPhraseSaved?: (words: string[]) => void;
 };

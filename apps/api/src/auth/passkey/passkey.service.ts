@@ -14,6 +14,7 @@ import {
   accounts,
   authChallenges,
   type Database,
+  type Passkey,
   passkeys,
   registrationFlows,
   type Session,
@@ -22,8 +23,8 @@ import {
 import {
   type AccountPasskeysResponse,
   accountPasskeysResponseSchema,
-  type PaskeyRegistrationResponse,
   type PasskeyAuthenticationResponse,
+  type PasskeyRegistrationResponse,
   type SignUpAccountRequest,
   type SuccessResponse,
   type TokenResponse,
@@ -145,7 +146,7 @@ export class PasskeyService {
           updatedAt: passkeys.updatedAt,
         })
         .from(passkeys)
-        .where(eq(passkeys.accountId, accountId)),
+        .where(and(eq(passkeys.accountId, accountId), isNull(passkeys.deletedAt))),
 
       this.database
         .select({ passkeyId: sessions.passkeyId })
@@ -366,7 +367,7 @@ export class PasskeyService {
         transports: passkeys.transports,
       })
       .from(passkeys)
-      .where(eq(passkeys.accountId, account.id));
+      .where(and(eq(passkeys.accountId, account.id), isNull(passkeys.deletedAt)));
 
     if (credentials.length === 0) {
       throw new UnauthorizedException('Invalid username or passkey');
@@ -434,7 +435,7 @@ export class PasskeyService {
       }
 
       // Find and lock credential.
-      const conditions = [eq(passkeys.credentialId, response.id)];
+      const conditions = [eq(passkeys.credentialId, response.id), isNull(passkeys.deletedAt)];
 
       if (challenge.accountId) {
         conditions.push(eq(passkeys.accountId, challenge.accountId));
@@ -548,7 +549,13 @@ export class PasskeyService {
         transports: passkeys.transports,
       })
       .from(passkeys)
-      .where(and(eq(passkeys.id, session.passkeyId), eq(passkeys.accountId, accountId)))
+      .where(
+        and(
+          eq(passkeys.id, session.passkeyId),
+          eq(passkeys.accountId, accountId),
+          isNull(passkeys.deletedAt),
+        ),
+      )
       .limit(1);
 
     if (!credential) {
@@ -639,6 +646,7 @@ export class PasskeyService {
             eq(passkeys.id, session.passkeyId),
             eq(passkeys.accountId, accountId),
             eq(passkeys.credentialId, response.id),
+            isNull(passkeys.deletedAt),
           ),
         )
         .limit(1)
@@ -709,7 +717,7 @@ export class PasskeyService {
   async createPasskeyRegistration(
     accountId: Account['id'],
     sessionId: Session['id'],
-  ): Promise<PaskeyRegistrationResponse> {
+  ): Promise<PasskeyRegistrationResponse> {
     const [account] = await this.database
       .select({
         id: accounts.id,
@@ -729,7 +737,7 @@ export class PasskeyService {
         credentialId: passkeys.credentialId,
       })
       .from(passkeys)
-      .where(eq(passkeys.accountId, accountId));
+      .where(and(eq(passkeys.accountId, accountId), isNull(passkeys.deletedAt)));
 
     const options = await this.generatePasskeyRegistrationOptions({
       account,
@@ -840,7 +848,7 @@ export class PasskeyService {
           id: passkeys.id,
         })
         .from(passkeys)
-        .where(eq(passkeys.credentialId, credential.id))
+        .where(and(eq(passkeys.credentialId, credential.id), isNull(passkeys.deletedAt)))
         .limit(1);
 
       if (existingPasskey) {
@@ -877,5 +885,95 @@ export class PasskeyService {
     });
 
     return { success: true };
+  }
+
+  /**
+   * Removes an account passkey.
+   */
+  async removePasskey(accountId: Account['id'], passkeyId: Passkey['id']): Promise<void> {
+    await this.database.transaction(async (tx) => {
+      const now = new Date();
+
+      // Lock account to serialize passkey mutations.
+      const [account] = await tx
+        .select({ id: accounts.id })
+        .from(accounts)
+        .where(eq(accounts.id, accountId))
+        .limit(1)
+        .for('update');
+
+      if (!account) {
+        throw new BadRequestException('Account not found');
+      }
+
+      // Lock active sessions associated with this passkey.
+      await tx
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(
+          and(
+            eq(sessions.accountId, accountId),
+            eq(sessions.passkeyId, passkeyId),
+            isNull(sessions.revokedAt),
+            gt(sessions.expiresAt, now),
+          ),
+        )
+        .for('update');
+
+      // Lock passkey belonging to account.
+      const [passkey] = await tx
+        .select({ id: passkeys.id })
+        .from(passkeys)
+        .where(
+          and(
+            eq(passkeys.id, passkeyId),
+            eq(passkeys.accountId, accountId),
+            isNull(passkeys.deletedAt),
+          ),
+        )
+        .limit(1)
+        .for('update');
+
+      if (!passkey) {
+        throw new BadRequestException('Passkey not found');
+      }
+
+      const accountPasskeys = await tx
+        .select({ id: passkeys.id })
+        .from(passkeys)
+        .where(and(eq(passkeys.accountId, accountId), isNull(passkeys.deletedAt)));
+
+      if (accountPasskeys.length <= 1) {
+        throw new BadRequestException('Cannot remove the last passkey');
+      }
+
+      // Revoke active sessions authenticated with this passkey.
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now })
+        .where(
+          and(
+            eq(sessions.accountId, accountId),
+            eq(sessions.passkeyId, passkeyId),
+            isNull(sessions.revokedAt),
+            gt(sessions.expiresAt, now),
+          ),
+        );
+
+      // Revoke passkey.
+      await tx
+        .update(passkeys)
+        .set({
+          deletedAt: now,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(passkeys.id, passkeyId),
+            eq(passkeys.accountId, accountId),
+            isNull(passkeys.deletedAt),
+          ),
+        );
+    });
   }
 }

@@ -3,15 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { settingsPasskeysQueryOptions } from '@/api/queries/auth/settings';
 import { useAddPasskeyMutation } from '../../mutations/passkey/add-passkey.mutation';
-import type { SettingsDialogProps } from '../../types';
 import { Page } from '../../ui/Page';
 import { EmptyRow, RowSkeleton } from '../../ui/Row';
 import { Panel, Section } from '../../ui/Section';
 import { PasskeyRow } from '../PasskeyRow';
 
-type Props = Pick<SettingsDialogProps, 'onRemovePasskey'>;
-
-export function PasskeysTab({ onRemovePasskey }: Props) {
+export function PasskeysTab() {
   const { data: passkeys } = useQuery(settingsPasskeysQueryOptions);
 
   const addPasskey = useAddPasskeyMutation();
@@ -44,7 +41,6 @@ export function PasskeysTab({ onRemovePasskey }: Props) {
                 key={passkey.id}
                 passkey={passkey}
                 activePasskey={passkeys.activePasskey}
-                onRemove={onRemovePasskey}
               />
             ))
           )}
