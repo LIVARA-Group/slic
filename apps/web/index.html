@@ -3,16 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
     <meta
       name="description"
       content="SLIC engineering foundation — clear boundaries, shared contracts, and reliable delivery."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>SLIC — Engineering Foundation</title>
+
+    <script>
+      (() => {
+        try {
+          const stored = localStorage.getItem('theme');
+          const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+          const dark = stored === 'dark' || ((!stored || stored === 'system') && prefersDark);
+
+          if (dark) document.documentElement.classList.add('dark');
+        } catch {
+          // localStorage might be unavailable, in which case the light theme remains
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,6 +1,7 @@
 import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import type { Env } from './config/env.js';
@@ -21,9 +22,12 @@ async function bootstrap() {
     }),
   );
 
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
   app.use(helmet());
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
+  app.use(cookieParser());
 
   const origins = config
     .get('CORS_ORIGIN', { infer: true })

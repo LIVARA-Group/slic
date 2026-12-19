@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module.js';
 import { validateEnv } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -19,6 +20,7 @@ const envPath = fileURLToPath(new URL('../../../.env', import.meta.url));
     DatabaseModule,
     HealthModule,
     StatusModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
