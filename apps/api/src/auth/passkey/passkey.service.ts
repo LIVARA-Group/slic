@@ -64,7 +64,7 @@ export class PasskeyService {
     private readonly sessionService: SessionService,
     private readonly emailVerification: EmailVerificationService,
     private readonly config: ConfigService<Env, true>,
-  ) { }
+  ) {}
 
   private async createAuthenticationOptions(params: {
     accountId: Account['id'] | null;
