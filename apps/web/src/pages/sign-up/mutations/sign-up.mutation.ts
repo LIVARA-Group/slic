@@ -1,8 +1,8 @@
 import { toast } from '@heroui/react';
 import {
   type PasskeyRegistrationRequest,
+  passkeyRegistrationResponseSchema,
   type SignUpAccountRequest,
-  signUpAccountResponseSchema,
   successResponseSchema,
 } from '@repo/shared';
 import { startRegistration } from '@simplewebauthn/browser';
@@ -22,7 +22,7 @@ export function useSignUpMutation() {
       const registration = await api.postValidated(
         '/auth/sign-up',
         values,
-        signUpAccountResponseSchema,
+        passkeyRegistrationResponseSchema,
       );
 
       const response = await startRegistration({

@@ -2,16 +2,19 @@ import { Alert, Button } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { settingsPasskeysQueryOptions } from '@/api/queries/auth/settings';
+import { useAddPasskeyMutation } from '../../mutations/passkey/add-passkey.mutation';
 import type { SettingsDialogProps } from '../../types';
 import { Page } from '../../ui/Page';
 import { EmptyRow, RowSkeleton } from '../../ui/Row';
 import { Panel, Section } from '../../ui/Section';
 import { PasskeyRow } from '../PasskeyRow';
 
-type Props = Pick<SettingsDialogProps, 'onAddPasskey' | 'onRemovePasskey'>;
+type Props = Pick<SettingsDialogProps, 'onRemovePasskey'>;
 
-export function PasskeysTab({ onAddPasskey, onRemovePasskey }: Props) {
+export function PasskeysTab({ onRemovePasskey }: Props) {
   const { data: passkeys } = useQuery(settingsPasskeysQueryOptions);
+
+  const addPasskey = useAddPasskeyMutation();
 
   return (
     <Page title="Passkeys" description="Sign in with your fingerprint, face or device PIN.">
@@ -19,7 +22,12 @@ export function PasskeysTab({ onAddPasskey, onRemovePasskey }: Props) {
         title="Registered passkeys"
         description="Open a passkey to see its details."
         action={
-          <Button size="sm" variant="outline" onPress={onAddPasskey}>
+          <Button
+            size="sm"
+            variant="outline"
+            isDisabled={addPasskey.isPending}
+            onPress={() => addPasskey.mutate()}
+          >
             <Plus size={14} />
             Add passkey
           </Button>

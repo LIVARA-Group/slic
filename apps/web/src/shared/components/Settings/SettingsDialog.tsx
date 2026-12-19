@@ -24,7 +24,6 @@ export function SettingsDialog({
   onOpen,
   onUpdateProfile,
   onVerifyEmail,
-  onAddPasskey,
   onRemovePasskey,
   onRecoveryPhraseSaved,
 }: SettingsDialogProps) {
@@ -50,7 +49,7 @@ export function SettingsDialog({
           <SecurityTab user={user} hasRecoveryPhrase={hasRecoveryPhrase} onNavigate={select} />
         );
       case 'passkeys':
-        return <PasskeysTab onAddPasskey={onAddPasskey} onRemovePasskey={onRemovePasskey} />;
+        return <PasskeysTab onRemovePasskey={onRemovePasskey} />;
       case 'sessions':
         return <SessionsTab />;
       case 'recovery':

@@ -19,11 +19,20 @@ import {
   type Session,
   sessions,
 } from '@repo/database';
-import type { AccountPasskeysResponse, SignUpAccountRequest } from '@repo/shared';
+import {
+  type AccountPasskeysResponse,
+  accountPasskeysResponseSchema,
+  type PaskeyRegistrationResponse,
+  type PasskeyAuthenticationResponse,
+  type SignUpAccountRequest,
+  type SuccessResponse,
+  type TokenResponse,
+} from '@repo/shared';
 import {
   type AuthenticationResponseJSON,
   generateAuthenticationOptions,
   generateRegistrationOptions,
+  type PublicKeyCredentialCreationOptionsJSON,
   type RegistrationResponseJSON,
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
@@ -55,14 +64,14 @@ export class PasskeyService {
     private readonly sessionService: SessionService,
     private readonly emailVerification: EmailVerificationService,
     private readonly config: ConfigService<Env, true>,
-  ) {}
+  ) { }
 
   private async createAuthenticationOptions(params: {
     accountId: Account['id'] | null;
     sessionId?: Session['id'];
     purpose: 'authentication' | 'reauthentication';
     allowCredentials?: AuthenticationOptionsParams['allowCredentials'];
-  }) {
+  }): Promise<PasskeyAuthenticationResponse> {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
       infer: true,
     });
@@ -92,7 +101,7 @@ export class PasskeyService {
     account: Pick<Account, 'id' | 'username'>;
     userVerification: 'preferred' | 'required';
     excludeCredentials?: RegistrationOptionsParams['excludeCredentials'];
-  }) {
+  }): Promise<PublicKeyCredentialCreationOptionsJSON> {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
       infer: true,
     });
@@ -149,7 +158,7 @@ export class PasskeyService {
       throw new Error('Session not found');
     }
 
-    return {
+    return accountPasskeysResponseSchema.parse({
       items: accountPasskeys.map((passkey) => ({
         ...passkey,
         lastUsedAt: passkey.lastUsedAt?.toISOString() ?? null,
@@ -157,7 +166,7 @@ export class PasskeyService {
         updatedAt: passkey.updatedAt.toISOString(),
       })),
       activePasskey: session.passkeyId,
-    };
+    });
   }
 
   /**
@@ -197,7 +206,7 @@ export class PasskeyService {
     flowId: AuthChallenge['flowId'],
     response: RegistrationResponseJSON,
     metadata: SessionMetadata = {},
-  ): Promise<{ token: string }> {
+  ): Promise<TokenResponse> {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
       infer: true,
     });
@@ -393,7 +402,7 @@ export class PasskeyService {
     flowId: AuthChallenge['flowId'],
     response: AuthenticationResponseJSON,
     metadata: SessionMetadata = {},
-  ): Promise<{ token: string }> {
+  ): Promise<TokenResponse> {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
       infer: true,
     });
@@ -697,7 +706,10 @@ export class PasskeyService {
   /**
    * Starts registration of an additional account passkey.
    */
-  async createPasskeyRegistration(accountId: Account['id'], sessionId: Session['id']) {
+  async createPasskeyRegistration(
+    accountId: Account['id'],
+    sessionId: Session['id'],
+  ): Promise<PaskeyRegistrationResponse> {
     const [account] = await this.database
       .select({
         id: accounts.id,
@@ -753,7 +765,7 @@ export class PasskeyService {
     sessionId: Session['id'],
     flowId: AuthChallenge['flowId'],
     response: RegistrationResponseJSON,
-  ): Promise<void> {
+  ): Promise<SuccessResponse> {
     const rpID = this.config.get('WEBAUTHN_RP_ID', {
       infer: true,
     });
@@ -863,5 +875,7 @@ export class PasskeyService {
         })
         .where(eq(authChallenges.id, challenge.id));
     });
+
+    return { success: true };
   }
 }

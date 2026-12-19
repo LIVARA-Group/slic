@@ -1,8 +1,8 @@
 import { toast } from '@heroui/react';
 import {
   type PasskeyAuthenticationRequest,
+  passkeyAuthenticationResponseSchema,
   type SignInAccountRequest,
-  signInAccountResponseSchema,
   successResponseSchema,
 } from '@repo/shared';
 import { startAuthentication } from '@simplewebauthn/browser';
@@ -24,7 +24,7 @@ export function useSignInMutation() {
       const authentication = await api.postValidated(
         '/auth/sign-in',
         username ? { username } : {},
-        signInAccountResponseSchema,
+        passkeyAuthenticationResponseSchema,
       );
 
       const response = await startAuthentication({

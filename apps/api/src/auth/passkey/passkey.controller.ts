@@ -3,11 +3,11 @@ import type { PasskeyRegistrationRequest } from '@repo/shared';
 import { CurrentAuth } from '../session/session.decorator.js';
 import { SessionGuard } from '../session/session.guard.js';
 import type { AuthenticatedRequest } from '../session/session.types.js';
-import { RecentAuthenticationGuard } from './passkey.guard.js';
+// import { RecentAuthenticationGuard } from './passkey.guard.js';
 import { PasskeyService } from './passkey.service.js';
 
-@Controller('passkey')
-@UseGuards(SessionGuard, RecentAuthenticationGuard)
+@Controller('auth/passkey')
+@UseGuards(SessionGuard)
 export class PasskeyController {
   constructor(private readonly passkeyService: PasskeyService) {}
 

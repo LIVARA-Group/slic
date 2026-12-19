@@ -2,7 +2,7 @@ import { Button } from '@heroui/react';
 import type { AuthWhoamiResponse } from '@repo/shared';
 import { Check, ChevronDown, ChevronRight, LogOut, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useLogoutSessionMutation } from '@/api/mutations/logout-session.mutation';
+import { useLogoutSessionMutation } from '@/api/mutations/auth/logout-session.mutation';
 import { SettingsDialog } from '@/shared/components/Settings';
 import { focusRing } from '../constants';
 
