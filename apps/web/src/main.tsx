@@ -6,7 +6,7 @@ import { router } from './router';
 import { queryClient } from './shared/lib/query-client';
 
 import './globals.css';
-import { initAppearance } from './shared/components/Settings';
+import { initAppearance } from './pages/settings';
 
 const rootElement = document.getElementById('root');
 

@@ -8,6 +8,7 @@ import { Header } from '@/shared/components/Header';
 import { NotFoundComponent } from '@/shared/components/NotFoundComponent';
 import { ServerStatusBanner } from '@/shared/components/ServerStatusBanner';
 import { AuthProvider } from '@/shared/providers/AuthProvider';
+import { ReauthenticationProvider } from '@/shared/providers/ReauthenticationProvider';
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -46,21 +47,23 @@ function RootLayout() {
       disableTransitionOnChange
     >
       <AuthProvider>
-        <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
-          <ServerStatusBanner />
+        <ReauthenticationProvider>
+          <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+            <ServerStatusBanner />
 
-          <Header />
+            <Header />
 
-          <main className="flex min-h-0 flex-1 flex-col">
-            <Outlet />
-          </main>
+            <main className="flex min-h-0 flex-1 flex-col">
+              <Outlet />
+            </main>
 
-          <ToastProvider placement="top" />
+            <ToastProvider placement="top" />
 
-          <Suspense fallback={null}>
-            <Devtools />
-          </Suspense>
-        </div>
+            <Suspense fallback={null}>
+              <Devtools />
+            </Suspense>
+          </div>
+        </ReauthenticationProvider>
       </AuthProvider>
     </ThemeProvider>
   );

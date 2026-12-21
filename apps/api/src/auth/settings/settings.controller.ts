@@ -15,11 +15,11 @@ export class SettingsController {
 
   @Get('passkeys')
   getAccountPasskeys(@CurrentAuth() auth: AuthenticatedRequest['auth']) {
-    return this.passkeyService.getAccountPasskeys(auth.accountId, auth.session.id);
+    return this.passkeyService.getAccountPasskeys(auth.session.accountId, auth.session.id);
   }
 
   @Get('sessions')
   getAccountSessions(@CurrentAuth() auth: AuthenticatedRequest['auth']) {
-    return this.sessionService.getAccountSessions(auth.accountId, auth.session.id);
+    return this.sessionService.getAccountSessions(auth.session.accountId, auth.session.id);
   }
 }

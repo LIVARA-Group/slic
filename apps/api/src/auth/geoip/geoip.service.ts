@@ -39,7 +39,7 @@ export class GeoIpService implements OnModuleInit {
     }
 
     await pipeline(
-      Readable.fromWeb(response.body as import('node:stream/web').ReadableStream),
+      Readable.fromWeb(response.body),
       createGunzip(),
       createWriteStream(this.databasePath),
     );

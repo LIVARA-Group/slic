@@ -6,6 +6,14 @@ import type {
 } from '@simplewebauthn/server';
 import { z } from 'zod';
 
+const AUTHENTICATOR_TRANSPORTS = [
+  'ble',
+  'hybrid',
+  'internal',
+  'nfc',
+  'usb',
+] as const satisfies readonly AuthenticatorTransport[];
+
 export const passkeyRegistrationOptionsSchema = z.custom<PublicKeyCredentialCreationOptionsJSON>(
   (value) => typeof value === 'object' && value !== null,
   'Invalid WebAuthn registration options',
@@ -21,7 +29,7 @@ export const passkeySchema = z.object({
   accountId: z.uuid(),
   credentialId: z.string(),
   counter: z.number(),
-  transports: z.array(z.string()).transform((value) => value as AuthenticatorTransport[]),
+  transports: z.array(z.enum(AUTHENTICATOR_TRANSPORTS)),
   deviceType: z.custom<CredentialDeviceType>().nullable(),
   backedUp: z.boolean(),
   name: z.string().nullable(),

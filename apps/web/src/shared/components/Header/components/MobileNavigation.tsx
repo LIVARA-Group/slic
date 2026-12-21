@@ -13,7 +13,7 @@ export function MobileNavigation({ showGuestActions }: { showGuestActions: boole
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
 
     function handlePointerDown(event: PointerEvent) {
       const target = event.target;

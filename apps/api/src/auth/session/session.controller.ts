@@ -64,7 +64,7 @@ export class SessionController {
     @CurrentAuth() auth: AuthenticatedContext,
     @Param('sessionId', ParseUUIDPipe) sessionId: Session['id'],
   ): Promise<SuccessResponse> {
-    await this.sessionService.revokeById(auth.accountId, sessionId);
+    await this.sessionService.revokeById(auth.session.accountId, sessionId);
 
     return {
       success: true,
@@ -78,7 +78,7 @@ export class SessionController {
     @CurrentAuth() auth: AuthenticatedContext,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SuccessResponse> {
-    await this.sessionService.revokeAll(auth.accountId);
+    await this.sessionService.revokeAll(auth.session.accountId);
 
     response.clearCookie(SESSION_COOKIE_NAME, {
       httpOnly: true,

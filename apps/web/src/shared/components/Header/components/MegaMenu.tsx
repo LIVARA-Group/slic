@@ -33,7 +33,7 @@ export function MegaMenu() {
   // Keyboard access goes through the nav buttons.
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root) return undefined;
 
     const handleEnter = () => clearTimeout(closeTimer.current);
     const handleLeave = () => {
@@ -43,6 +43,7 @@ export function MegaMenu() {
 
     root.addEventListener('mouseenter', handleEnter);
     root.addEventListener('mouseleave', handleLeave);
+
     return () => {
       root.removeEventListener('mouseenter', handleEnter);
       root.removeEventListener('mouseleave', handleLeave);
@@ -50,7 +51,7 @@ export function MegaMenu() {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
 
     function handlePointerDown(event: PointerEvent) {
       const target = event.target;
@@ -69,6 +70,7 @@ export function MegaMenu() {
 
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);

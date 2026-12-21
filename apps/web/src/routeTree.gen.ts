@@ -10,13 +10,33 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as VerifyTokenRouteImport } from './routes/verify.$token'
+import { Route as SettingsAboutIndexRouteImport } from './routes/settings/about/index'
+import { Route as SettingsAccountIndexRouteImport } from './routes/settings/account/index'
+import { Route as SettingsAppearanceIndexRouteImport } from './routes/settings/appearance/index'
+import { Route as SettingsDangerIndexRouteImport } from './routes/settings/danger/index'
+import { Route as SettingsDataIndexRouteImport } from './routes/settings/data/index'
+import { Route as SettingsNotificationsIndexRouteImport } from './routes/settings/notifications/index'
+import { Route as SettingsPasskeysIndexRouteImport } from './routes/settings/passkeys/index'
+import { Route as SettingsPreferencesIndexRouteImport } from './routes/settings/preferences/index'
+import { Route as SettingsPrivacyIndexRouteImport } from './routes/settings/privacy/index'
+import { Route as SettingsProfileIndexRouteImport } from './routes/settings/profile/index'
+import { Route as SettingsRecoveryIndexRouteImport } from './routes/settings/recovery/index'
+import { Route as SettingsSecurityIndexRouteImport } from './routes/settings/security/index'
+import { Route as SettingsSessionsIndexRouteImport } from './routes/settings/sessions/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRouteRoute = SettingsRouteRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -29,41 +49,215 @@ const SignUpRoute = SignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
 const VerifyTokenRoute = VerifyTokenRouteImport.update({
   id: '/verify/$token',
   path: '/verify/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsAboutIndexRoute = SettingsAboutIndexRouteImport.update({
+  id: '/about/',
+  path: '/about/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsAccountIndexRoute = SettingsAccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsAppearanceIndexRoute = SettingsAppearanceIndexRouteImport.update({
+  id: '/appearance/',
+  path: '/appearance/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsDangerIndexRoute = SettingsDangerIndexRouteImport.update({
+  id: '/danger/',
+  path: '/danger/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsDataIndexRoute = SettingsDataIndexRouteImport.update({
+  id: '/data/',
+  path: '/data/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsNotificationsIndexRoute =
+  SettingsNotificationsIndexRouteImport.update({
+    id: '/notifications/',
+    path: '/notifications/',
+    getParentRoute: () => SettingsRouteRoute,
+  } as any)
+const SettingsPasskeysIndexRoute = SettingsPasskeysIndexRouteImport.update({
+  id: '/passkeys/',
+  path: '/passkeys/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsPreferencesIndexRoute =
+  SettingsPreferencesIndexRouteImport.update({
+    id: '/preferences/',
+    path: '/preferences/',
+    getParentRoute: () => SettingsRouteRoute,
+  } as any)
+const SettingsPrivacyIndexRoute = SettingsPrivacyIndexRouteImport.update({
+  id: '/privacy/',
+  path: '/privacy/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsProfileIndexRoute = SettingsProfileIndexRouteImport.update({
+  id: '/profile/',
+  path: '/profile/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsRecoveryIndexRoute = SettingsRecoveryIndexRouteImport.update({
+  id: '/recovery/',
+  path: '/recovery/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsSecurityIndexRoute = SettingsSecurityIndexRouteImport.update({
+  id: '/security/',
+  path: '/security/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsSessionsIndexRoute = SettingsSessionsIndexRouteImport.update({
+  id: '/sessions/',
+  path: '/sessions/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/settings': typeof SettingsRouteRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/verify/$token': typeof VerifyTokenRoute
+  '/settings/': typeof SettingsIndexRoute
+  '/settings/about/': typeof SettingsAboutIndexRoute
+  '/settings/account/': typeof SettingsAccountIndexRoute
+  '/settings/appearance/': typeof SettingsAppearanceIndexRoute
+  '/settings/danger/': typeof SettingsDangerIndexRoute
+  '/settings/data/': typeof SettingsDataIndexRoute
+  '/settings/notifications/': typeof SettingsNotificationsIndexRoute
+  '/settings/passkeys/': typeof SettingsPasskeysIndexRoute
+  '/settings/preferences/': typeof SettingsPreferencesIndexRoute
+  '/settings/privacy/': typeof SettingsPrivacyIndexRoute
+  '/settings/profile/': typeof SettingsProfileIndexRoute
+  '/settings/recovery/': typeof SettingsRecoveryIndexRoute
+  '/settings/security/': typeof SettingsSecurityIndexRoute
+  '/settings/sessions/': typeof SettingsSessionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/verify/$token': typeof VerifyTokenRoute
+  '/settings': typeof SettingsIndexRoute
+  '/settings/about': typeof SettingsAboutIndexRoute
+  '/settings/account': typeof SettingsAccountIndexRoute
+  '/settings/appearance': typeof SettingsAppearanceIndexRoute
+  '/settings/danger': typeof SettingsDangerIndexRoute
+  '/settings/data': typeof SettingsDataIndexRoute
+  '/settings/notifications': typeof SettingsNotificationsIndexRoute
+  '/settings/passkeys': typeof SettingsPasskeysIndexRoute
+  '/settings/preferences': typeof SettingsPreferencesIndexRoute
+  '/settings/privacy': typeof SettingsPrivacyIndexRoute
+  '/settings/profile': typeof SettingsProfileIndexRoute
+  '/settings/recovery': typeof SettingsRecoveryIndexRoute
+  '/settings/security': typeof SettingsSecurityIndexRoute
+  '/settings/sessions': typeof SettingsSessionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/settings': typeof SettingsRouteRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/verify/$token': typeof VerifyTokenRoute
+  '/settings/': typeof SettingsIndexRoute
+  '/settings/about/': typeof SettingsAboutIndexRoute
+  '/settings/account/': typeof SettingsAccountIndexRoute
+  '/settings/appearance/': typeof SettingsAppearanceIndexRoute
+  '/settings/danger/': typeof SettingsDangerIndexRoute
+  '/settings/data/': typeof SettingsDataIndexRoute
+  '/settings/notifications/': typeof SettingsNotificationsIndexRoute
+  '/settings/passkeys/': typeof SettingsPasskeysIndexRoute
+  '/settings/preferences/': typeof SettingsPreferencesIndexRoute
+  '/settings/privacy/': typeof SettingsPrivacyIndexRoute
+  '/settings/profile/': typeof SettingsProfileIndexRoute
+  '/settings/recovery/': typeof SettingsRecoveryIndexRoute
+  '/settings/security/': typeof SettingsSecurityIndexRoute
+  '/settings/sessions/': typeof SettingsSessionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/sign-up' | '/verify/$token'
+  fullPaths:
+    | '/'
+    | '/settings'
+    | '/sign-in'
+    | '/sign-up'
+    | '/verify/$token'
+    | '/settings/'
+    | '/settings/about/'
+    | '/settings/account/'
+    | '/settings/appearance/'
+    | '/settings/danger/'
+    | '/settings/data/'
+    | '/settings/notifications/'
+    | '/settings/passkeys/'
+    | '/settings/preferences/'
+    | '/settings/privacy/'
+    | '/settings/profile/'
+    | '/settings/recovery/'
+    | '/settings/security/'
+    | '/settings/sessions/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/sign-up' | '/verify/$token'
-  id: '__root__' | '/' | '/sign-in' | '/sign-up' | '/verify/$token'
+  to:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/verify/$token'
+    | '/settings'
+    | '/settings/about'
+    | '/settings/account'
+    | '/settings/appearance'
+    | '/settings/danger'
+    | '/settings/data'
+    | '/settings/notifications'
+    | '/settings/passkeys'
+    | '/settings/preferences'
+    | '/settings/privacy'
+    | '/settings/profile'
+    | '/settings/recovery'
+    | '/settings/security'
+    | '/settings/sessions'
+  id:
+    | '__root__'
+    | '/'
+    | '/settings'
+    | '/sign-in'
+    | '/sign-up'
+    | '/verify/$token'
+    | '/settings/'
+    | '/settings/about/'
+    | '/settings/account/'
+    | '/settings/appearance/'
+    | '/settings/danger/'
+    | '/settings/data/'
+    | '/settings/notifications/'
+    | '/settings/passkeys/'
+    | '/settings/preferences/'
+    | '/settings/privacy/'
+    | '/settings/profile/'
+    | '/settings/recovery/'
+    | '/settings/security/'
+    | '/settings/sessions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   VerifyTokenRoute: typeof VerifyTokenRoute
@@ -76,6 +270,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -92,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
     '/verify/$token': {
       id: '/verify/$token'
       path: '/verify/$token'
@@ -99,11 +307,141 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/about/': {
+      id: '/settings/about/'
+      path: '/about'
+      fullPath: '/settings/about/'
+      preLoaderRoute: typeof SettingsAboutIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/account/': {
+      id: '/settings/account/'
+      path: '/account'
+      fullPath: '/settings/account/'
+      preLoaderRoute: typeof SettingsAccountIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/appearance/': {
+      id: '/settings/appearance/'
+      path: '/appearance'
+      fullPath: '/settings/appearance/'
+      preLoaderRoute: typeof SettingsAppearanceIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/danger/': {
+      id: '/settings/danger/'
+      path: '/danger'
+      fullPath: '/settings/danger/'
+      preLoaderRoute: typeof SettingsDangerIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/data/': {
+      id: '/settings/data/'
+      path: '/data'
+      fullPath: '/settings/data/'
+      preLoaderRoute: typeof SettingsDataIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/notifications/': {
+      id: '/settings/notifications/'
+      path: '/notifications'
+      fullPath: '/settings/notifications/'
+      preLoaderRoute: typeof SettingsNotificationsIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/passkeys/': {
+      id: '/settings/passkeys/'
+      path: '/passkeys'
+      fullPath: '/settings/passkeys/'
+      preLoaderRoute: typeof SettingsPasskeysIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/preferences/': {
+      id: '/settings/preferences/'
+      path: '/preferences'
+      fullPath: '/settings/preferences/'
+      preLoaderRoute: typeof SettingsPreferencesIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/privacy/': {
+      id: '/settings/privacy/'
+      path: '/privacy'
+      fullPath: '/settings/privacy/'
+      preLoaderRoute: typeof SettingsPrivacyIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/profile/': {
+      id: '/settings/profile/'
+      path: '/profile'
+      fullPath: '/settings/profile/'
+      preLoaderRoute: typeof SettingsProfileIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/recovery/': {
+      id: '/settings/recovery/'
+      path: '/recovery'
+      fullPath: '/settings/recovery/'
+      preLoaderRoute: typeof SettingsRecoveryIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/security/': {
+      id: '/settings/security/'
+      path: '/security'
+      fullPath: '/settings/security/'
+      preLoaderRoute: typeof SettingsSecurityIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/sessions/': {
+      id: '/settings/sessions/'
+      path: '/sessions'
+      fullPath: '/settings/sessions/'
+      preLoaderRoute: typeof SettingsSessionsIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
   }
 }
 
+interface SettingsRouteRouteChildren {
+  SettingsIndexRoute: typeof SettingsIndexRoute
+  SettingsAboutIndexRoute: typeof SettingsAboutIndexRoute
+  SettingsAccountIndexRoute: typeof SettingsAccountIndexRoute
+  SettingsAppearanceIndexRoute: typeof SettingsAppearanceIndexRoute
+  SettingsDangerIndexRoute: typeof SettingsDangerIndexRoute
+  SettingsDataIndexRoute: typeof SettingsDataIndexRoute
+  SettingsNotificationsIndexRoute: typeof SettingsNotificationsIndexRoute
+  SettingsPasskeysIndexRoute: typeof SettingsPasskeysIndexRoute
+  SettingsPreferencesIndexRoute: typeof SettingsPreferencesIndexRoute
+  SettingsPrivacyIndexRoute: typeof SettingsPrivacyIndexRoute
+  SettingsProfileIndexRoute: typeof SettingsProfileIndexRoute
+  SettingsRecoveryIndexRoute: typeof SettingsRecoveryIndexRoute
+  SettingsSecurityIndexRoute: typeof SettingsSecurityIndexRoute
+  SettingsSessionsIndexRoute: typeof SettingsSessionsIndexRoute
+}
+
+const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
+  SettingsIndexRoute: SettingsIndexRoute,
+  SettingsAboutIndexRoute: SettingsAboutIndexRoute,
+  SettingsAccountIndexRoute: SettingsAccountIndexRoute,
+  SettingsAppearanceIndexRoute: SettingsAppearanceIndexRoute,
+  SettingsDangerIndexRoute: SettingsDangerIndexRoute,
+  SettingsDataIndexRoute: SettingsDataIndexRoute,
+  SettingsNotificationsIndexRoute: SettingsNotificationsIndexRoute,
+  SettingsPasskeysIndexRoute: SettingsPasskeysIndexRoute,
+  SettingsPreferencesIndexRoute: SettingsPreferencesIndexRoute,
+  SettingsPrivacyIndexRoute: SettingsPrivacyIndexRoute,
+  SettingsProfileIndexRoute: SettingsProfileIndexRoute,
+  SettingsRecoveryIndexRoute: SettingsRecoveryIndexRoute,
+  SettingsSecurityIndexRoute: SettingsSecurityIndexRoute,
+  SettingsSessionsIndexRoute: SettingsSessionsIndexRoute,
+}
+
+const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
+  SettingsRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SettingsRouteRoute: SettingsRouteRouteWithChildren,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   VerifyTokenRoute: VerifyTokenRoute,

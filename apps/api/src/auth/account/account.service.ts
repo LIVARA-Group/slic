@@ -1,6 +1,10 @@
 import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import { type Account, accounts, type Database } from '@repo/database';
-import type { AuthWhoamiResponse, SignUpAccountRequest } from '@repo/shared';
+import type {
+  AuthWhoamiResponse,
+  PasskeyRegistrationResponse,
+  SignUpAccountRequest,
+} from '@repo/shared';
 import { eq, or } from 'drizzle-orm';
 import { DRIZZLE } from '../../database/database.constants.js';
 import { PasskeyService } from '../passkey/passkey.service.js';
@@ -30,7 +34,7 @@ export class AccountService {
     return account;
   }
 
-  async signUp(body: SignUpAccountRequest) {
+  async create(body: SignUpAccountRequest): Promise<PasskeyRegistrationResponse> {
     const normalizedEmail = body.email.toLowerCase();
 
     const existing = await this.database.query.accounts.findFirst({

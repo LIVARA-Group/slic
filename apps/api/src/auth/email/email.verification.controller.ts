@@ -16,6 +16,6 @@ export class EmailVerificationController {
   @Post('resend')
   @UseGuards(SessionGuard)
   resend(@CurrentAuth() auth: AuthenticatedRequest['auth']) {
-    return this.emailVerification.send(auth.accountId);
+    return this.emailVerification.send(auth.session.accountId);
   }
 }

@@ -3,12 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import type {
   AuthWhoamiResponse,
   PasskeyAuthenticationRequest,
+  PasskeyAuthenticationResponse,
   PasskeyRegistrationRequest,
+  PasskeyRegistrationResponse,
   SignInAccountRequest,
   SignUpAccountRequest,
   SuccessResponse,
 } from '@repo/shared';
-import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 import type { Request, Response } from 'express';
 import { AccountService } from './account/account.service.js';
 import { PasskeyService } from './passkey/passkey.service.js';
@@ -24,15 +25,28 @@ export class AuthController {
     private readonly configService: ConfigService,
   ) {}
 
+  private setSessionCookie(response: Response, token: string): void {
+    response.cookie('session', token, {
+      httpOnly: true,
+      secure:
+        this.configService.get('NODE_ENV', {
+          infer: true,
+        }) === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60 * 1000, // 30d
+    });
+  }
+
   @Get()
   @UseGuards(SessionGuard)
   whoami(@CurrentAuth() auth: AuthenticatedRequest['auth']): Promise<AuthWhoamiResponse> {
-    return this.accountService.whoami(auth.accountId);
+    return this.accountService.whoami(auth.session.accountId);
   }
 
   @Post('sign-up')
-  signUp(@Body() body: SignUpAccountRequest) {
-    return this.accountService.signUp(body);
+  signUp(@Body() body: SignUpAccountRequest): Promise<PasskeyRegistrationResponse> {
+    return this.accountService.create(body);
   }
 
   @Post('sign-up/verify')
@@ -52,7 +66,7 @@ export class AuthController {
   }
 
   @Post('sign-in')
-  signIn(@Body() body: SignInAccountRequest) {
+  signIn(@Body() body: SignInAccountRequest): Promise<PasskeyAuthenticationResponse> {
     if (!body.username?.trim()) {
       return this.passkeyService.createDiscoverableAuthentication();
     }
@@ -66,30 +80,13 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SuccessResponse> {
-    const { token } = await this.passkeyService.verifyAuthentication(
-      body.flowId,
-      body.response as AuthenticationResponseJSON,
-      {
-        userAgent: request.headers['user-agent'],
-        ipAddress: request.ip,
-      },
-    );
+    const { token } = await this.passkeyService.verifyAuthentication(body.flowId, body.response, {
+      userAgent: request.headers['user-agent'],
+      ipAddress: request.ip,
+    });
 
     this.setSessionCookie(response, token);
 
     return { success: true };
-  }
-
-  private setSessionCookie(response: Response, token: string): void {
-    response.cookie('session', token, {
-      httpOnly: true,
-      secure:
-        this.configService.get('NODE_ENV', {
-          infer: true,
-        }) === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 30 * 24 * 60 * 60 * 1000, // 30d
-    });
   }
 }

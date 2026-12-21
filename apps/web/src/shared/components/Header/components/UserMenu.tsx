@@ -1,9 +1,9 @@
-import { Button } from '@heroui/react';
+import { Button, buttonVariants } from '@heroui/react';
 import type { AuthWhoamiResponse } from '@repo/shared';
-import { Check, ChevronDown, ChevronRight, LogOut, TriangleAlert } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { Check, ChevronDown, ChevronRight, LogOut, Settings, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLogoutSessionMutation } from '@/api/mutations/auth/logout-session.mutation';
-import { SettingsDialog } from '@/shared/components/Settings';
 import { focusRing } from '../constants';
 
 function UserAvatar({ username, className }: { username: string; className: string }) {
@@ -31,7 +31,7 @@ export function UserMenu({ user }: Props) {
   const panelId = useId();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
 
     function handlePointerDown(event: PointerEvent) {
       const target = event.target;
@@ -47,6 +47,7 @@ export function UserMenu({ user }: Props) {
 
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
@@ -102,7 +103,19 @@ export function UserMenu({ user }: Props) {
         <div className="my-1 border-t border-default-200" />
 
         <div className="flex flex-col gap-1">
-          <SettingsDialog user={user} onOpen={() => setOpen(false)} />
+          <Link
+            to="/settings"
+            onClick={() => setOpen(false)}
+            className={buttonVariants({
+              variant: 'ghost',
+              size: 'sm',
+              className: 'flex w-full items-center gap-3',
+            })}
+          >
+            <Settings className="size-4" />
+            Settings
+            <ChevronRight className="ml-auto size-3.5" />
+          </Link>
 
           <Button
             onClick={() => {
@@ -111,7 +124,7 @@ export function UserMenu({ user }: Props) {
             }}
             variant="danger-soft"
             size="sm"
-            className={`flex w-full items-center gap-3`}
+            className={'flex w-full items-center gap-3'}
           >
             <LogOut className="size-4" />
             Sign out
