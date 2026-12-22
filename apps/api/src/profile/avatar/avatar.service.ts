@@ -48,20 +48,20 @@ export class AvatarService {
     return { imageUrl: this.storage.getPublicUrl(key) };
   }
 
-  async remove(accountId: Account['id']): Promise<void> {
-    const [account] = await this.database
-      .select({ imageUrl: accounts.imageUrl })
-      .from(accounts)
-      .where(eq(accounts.id, accountId))
-      .limit(1);
-    if (!account) throw new BadRequestException('Account not found');
-    if (!account.imageUrl) return;
-
-    await this.database.update(accounts).set({ imageUrl: null }).where(eq(accounts.id, accountId));
-    try {
-      await this.storage.delete(account.imageUrl);
-    } catch (error) {
-      this.logger.error(`Failed to delete avatar ${account.imageUrl}: ${String(error)}`);
-    }
-  }
+  //   async remove(accountId: Account['id']): Promise<void> {
+  //     const [account] = await this.database
+  //       .select({ imageUrl: accounts.imageUrl })
+  //       .from(accounts)
+  //       .where(eq(accounts.id, accountId))
+  //       .limit(1);
+  //     if (!account) throw new BadRequestException('Account not found');
+  //     if (!account.imageUrl) return;
+  //
+  //     await this.database.update(accounts).set({ imageUrl: null }).where(eq(accounts.id, accountId));
+  //     try {
+  //       await this.storage.delete(account.imageUrl);
+  //     } catch (error) {
+  //       this.logger.error(`Failed to delete avatar ${account.imageUrl}: ${String(error)}`);
+  //     }
+  //   }
 }
