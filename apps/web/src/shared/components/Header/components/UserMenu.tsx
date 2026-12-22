@@ -1,4 +1,4 @@
-import { Button, buttonVariants } from '@heroui/react';
+import { Avatar, Button, buttonVariants } from '@heroui/react';
 import type { AuthWhoamiResponse } from '@repo/shared';
 import { Link } from '@tanstack/react-router';
 import { Check, ChevronDown, ChevronRight, LogOut, Settings, TriangleAlert } from 'lucide-react';
@@ -6,15 +6,27 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useLogoutSessionMutation } from '@/api/mutations/auth/logout-session.mutation';
 import { focusRing } from '../constants';
 
-function UserAvatar({ username, className }: { username: string; className: string }) {
+function UserAvatar({
+  username,
+  imageUrl,
+  className,
+}: {
+  username: string;
+  imageUrl: string | null;
+  className: string;
+}) {
   const initial = username.trim().charAt(0).toUpperCase() || '?';
 
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background ${className}`}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground font-semibold text-background ${className}`}
     >
-      {initial}
+      {imageUrl ? (
+        <img src={imageUrl} alt="" className="absolute inset-0 size-full object-cover" />
+      ) : (
+        initial
+      )}
     </span>
   );
 }
@@ -65,7 +77,10 @@ export function UserMenu({ user }: Props) {
         onClick={() => setOpen((value) => !value)}
         className={`inline-flex h-9 items-center gap-2 rounded-full border border-default-200 py-1 pl-1 pr-3 text-sm font-medium transition-colors hover:bg-default-100 ${focusRing} ${open ? 'bg-default-100' : ''}`}
       >
-        <UserAvatar username={user.username} className="size-7 text-xs" />
+        <Avatar size="sm" className="size-7 text-xs rounded-full">
+          {user.imageUrl && <Avatar.Image alt="" src={user.imageUrl} />}
+          <Avatar.Fallback>{user.username.trim().charAt(0).toUpperCase() || '?'}</Avatar.Fallback>
+        </Avatar>
         <span className="hidden max-w-30 truncate sm:inline">{user.username}</span>
         <ChevronDown
           className={`size-3.5 text-muted transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}

@@ -75,13 +75,16 @@ export const api = {
       headers: jsonHeaders(options?.headers),
     }),
 
-  put: (path: string, body?: unknown, options?: ApiRequestOptions): Promise<unknown> =>
-    request(path, {
+  put: (path: string, body?: unknown, options?: ApiRequestOptions): Promise<unknown> => {
+    const isFormData = body instanceof FormData;
+
+    return request(path, {
       ...options,
       method: 'PUT',
-      body: body === undefined ? undefined : JSON.stringify(body),
-      headers: jsonHeaders(options?.headers),
-    }),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
+      headers: isFormData ? options?.headers : jsonHeaders(options?.headers),
+    });
+  },
 
   delete: (path: string, options?: ApiRequestOptions): Promise<unknown> =>
     request(path, { ...options, method: 'DELETE' }),

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { EmailModule } from '../email/email.module.js';
+import { StorageModule } from '../storage/storage.module.js';
 import { AccountService } from './account/account.service.js';
 import { AuthController } from './auth.controller.js';
 import { ChallengeStoreService } from './challenge/challenge.service.js';
@@ -18,7 +19,7 @@ import { SettingsController } from './settings/settings.controller.js';
 import { SettingsService } from './settings/settings.service.js';
 
 @Module({
-  imports: [EmailModule],
+  imports: [EmailModule, StorageModule],
   controllers: [
     AuthController,
     RecoveryController,

@@ -6,7 +6,7 @@ const validEnv = {
 };
 
 describe('validateEnv', () => {
-  it('applies defaults', () => {
+  it('applies defaults, including local avatar storage', () => {
     const env = validateEnv(validEnv);
 
     expect(env.NODE_ENV).toBe('development');
@@ -16,6 +16,9 @@ describe('validateEnv', () => {
     expect(env.APP_VERSION).toBe('dev');
     expect(env.WEBAUTHN_RP_ID).toBe('localhost');
     expect(env.WEBAUTHN_ORIGIN).toBe('http://localhost:5173');
+    expect(env.STORAGE_DRIVER).toBe('local');
+    expect(env.STORAGE_LOCAL_ROOT).toBe('./var/storage');
+    expect(env.STORAGE_PUBLIC_URL).toBe('http://localhost:3000/media');
   });
 
   it('coerces PORT from string', () => {
@@ -26,8 +29,32 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...validEnv, PORT: 'abc' })).toThrow(
       /Invalid environment configuration/,
     );
-
     expect(() => validateEnv({ ...validEnv, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
+  });
+
+  it('requires S3 credentials when the S3 driver is selected', () => {
+    expect(() => validateEnv({ ...validEnv, STORAGE_DRIVER: 's3' })).toThrow(/S3_BUCKET/);
+  });
+
+  it('rejects local storage in production', () => {
+    expect(() => validateEnv({ ...validEnv, NODE_ENV: 'production' })).toThrow(/STORAGE_DRIVER/);
+  });
+
+  it('accepts a configured S3-compatible provider in production', () => {
+    const env = validateEnv({
+      ...validEnv,
+      NODE_ENV: 'production',
+      STORAGE_DRIVER: 's3',
+      STORAGE_PUBLIC_URL: 'https://cdn.example.test',
+      S3_REGION: 'auto',
+      S3_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+      S3_BUCKET: 'slic-uploads',
+      S3_ACCESS_KEY_ID: 'access-key',
+      S3_SECRET_ACCESS_KEY: 'secret-key',
+    });
+
+    expect(env.STORAGE_DRIVER).toBe('s3');
+    expect(env.S3_FORCE_PATH_STYLE).toBe(false);
   });
 
   it('requires RESEND_API_KEY', () => {
@@ -39,11 +66,8 @@ describe('validateEnv', () => {
   });
 
   it('rejects empty mail configuration', () => {
-    expect(() =>
-      validateEnv({
-        RESEND_API_KEY: '',
-        MAIL_FROM: '',
-      }),
-    ).toThrow(/Invalid environment configuration/);
+    expect(() => validateEnv({ RESEND_API_KEY: '', MAIL_FROM: '' })).toThrow(
+      /Invalid environment configuration/,
+    );
   });
 });

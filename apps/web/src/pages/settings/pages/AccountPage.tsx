@@ -80,13 +80,13 @@ export function AccountPage() {
           {/* TODO(mock): take the id and creation date from the user object */}
           <SettingRow title="Account ID" description="Share it with support if you need help.">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs">{MOCK.accountId}</span>
+              <span className="font-mono text-xs">{user.id}</span>
               <Button
                 isIconOnly
                 size="sm"
                 variant="tertiary"
                 aria-label="Copy account ID"
-                onPress={() => void navigator.clipboard?.writeText(MOCK.accountId)}
+                onPress={() => void navigator.clipboard?.writeText(user.id)}
               >
                 <Copy size={14} />
               </Button>

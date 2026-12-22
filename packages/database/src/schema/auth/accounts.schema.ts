@@ -7,6 +7,12 @@ export const accounts = pgTable('accounts', {
 
   username: varchar('username', { length: 32 }).notNull().unique(),
 
+  displayName: varchar('display_name', { length: 64 }),
+
+  bio: varchar('bio', { length: 500 }),
+
+  imageUrl: varchar('image_url', { length: 2048 }),
+
   email: varchar('email', { length: 254 }).notNull().unique(),
 
   emailVerified: boolean('email_verified').notNull().default(false),

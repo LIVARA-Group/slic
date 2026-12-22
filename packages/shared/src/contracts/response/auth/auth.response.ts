@@ -5,6 +5,9 @@ export const authWhoamiResponseSchema = z.object({
   username: z.string(),
   email: z.email(),
   emailVerified: z.boolean(),
+  displayName: z.string().max(64).nullable(),
+  bio: z.string().max(500).nullable(),
+  imageUrl: z.string().nullable(),
 });
 
 export type AuthWhoamiResponse = z.infer<typeof authWhoamiResponseSchema>;
