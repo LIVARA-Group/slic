@@ -1,8 +1,5 @@
 import {
   Controller,
-  Delete,
-  HttpCode,
-  HttpStatus,
   ParseFilePipe,
   Put,
   UploadedFile,
