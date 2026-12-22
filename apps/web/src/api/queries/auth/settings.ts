@@ -13,7 +13,7 @@ export const settingsPasskeysQueryOptions = queryOptions({
 
   queryFn: async (): Promise<AccountPasskeysResponse | null> => {
     try {
-      const res = await api.validated('/auth/settings/passkeys', accountPasskeysResponseSchema);
+      const res = await api.get('/auth/settings/passkeys', accountPasskeysResponseSchema);
 
       return res;
     } catch (error) {
@@ -33,7 +33,7 @@ export const settingsSessionsQueryOptions = queryOptions({
 
   queryFn: async (): Promise<AccountSessionsResponse | null> => {
     try {
-      return await api.validated('/auth/settings/sessions', accountSessionsResponseSchema);
+      return await api.get('/auth/settings/sessions', accountSessionsResponseSchema);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         return null;

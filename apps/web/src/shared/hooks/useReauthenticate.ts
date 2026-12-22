@@ -6,7 +6,7 @@ import { api } from '@/api/api';
 import { ApiError } from '@/api/api-error';
 
 export async function reauthenticate(): Promise<void> {
-  const { flowId, options } = await api.postValidated(
+  const { flowId, options } = await api.post(
     '/auth/passkey/reauthentication',
     undefined,
     passkeyAuthenticationResponseSchema,

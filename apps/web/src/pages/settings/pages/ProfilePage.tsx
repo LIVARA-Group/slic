@@ -1,7 +1,10 @@
 import { Avatar, Button, Form, Input, Label, TextArea, TextField, toast } from '@heroui/react';
+import { type UpdateProfileRequest, updateProfileRequestSchema } from '@repo/shared';
+import { useForm } from '@tanstack/react-form';
 import { useRef, useState } from 'react';
 import { AvatarEditorDialog } from '../components/AvatarEditorDialog';
 import { useSettingsUser } from '../hooks/useSettingsUser';
+import { useUpdateProfileMutation } from '../mutations/profile/update-profile.mutation';
 import { useUploadAvatarMutation } from '../mutations/profile/upload-avatar.mutation';
 import { Page } from '../ui/Page';
 import { FormFooter, fieldClass, Panel, panelClass, Section } from '../ui/Section';
@@ -17,11 +20,31 @@ export function ProfilePage() {
   const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
 
   const uploadAvatar = useUploadAvatarMutation();
+  const updateProfile = useUpdateProfileMutation();
+
+  const form = useForm({
+    defaultValues: {
+      displayName: user.displayName ?? '',
+      bio: user.bio ?? '',
+    },
+
+    onSubmit: async ({ value, formApi }) => {
+      const payload: UpdateProfileRequest = {
+        displayName: value.displayName.trim() || null,
+        bio: value.bio.trim() || null,
+      };
+
+      const validatedPayload = updateProfileRequestSchema.parse(payload);
+
+      await updateProfile.mutateAsync(validatedPayload);
+
+      formApi.reset(value);
+    },
+  });
 
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
-    // Allow selecting the same file again.
     event.target.value = '';
 
     if (!file) return;
@@ -49,7 +72,6 @@ export function ProfilePage() {
       setSelectedAvatar(null);
     } catch {
       // The mutation already displays the error toast.
-      // Keep the editor open so the user can retry.
     }
   };
 
@@ -96,24 +118,54 @@ export function ProfilePage() {
           className={panelClass}
           onSubmit={(event) => {
             event.preventDefault();
+            event.stopPropagation();
+            void form.handleSubmit();
           }}
         >
-          <TextField name="displayName" className={fieldClass}>
-            <Label>Display name</Label>
-            <Input placeholder="Your name" autoComplete="name" />
-          </TextField>
+          <form.Field name="displayName">
+            {(field) => (
+              <TextField name={field.name} className={fieldClass}>
+                <Label>Display name</Label>
+                <Input
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  placeholder="Your name"
+                  autoComplete="name"
+                />
+              </TextField>
+            )}
+          </form.Field>
 
-          <TextField name="username" defaultValue={user.username} isRequired className={fieldClass}>
-            <Label>Username</Label>
-            <Input autoComplete="username" />
-          </TextField>
+          <form.Field name="bio">
+            {(field) => (
+              <TextField name={field.name} className={`${fieldClass} sm:items-start`}>
+                <Label className="sm:pt-2">Bio</Label>
+                <TextArea
+                  rows={3}
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  placeholder="A few words about you"
+                />
+              </TextField>
+            )}
+          </form.Field>
 
-          <TextField name="bio" className={`${fieldClass} sm:items-start`}>
-            <Label className="sm:pt-2">Bio</Label>
-            <TextArea rows={3} placeholder="A few words about you" />
-          </TextField>
-
-          <FormFooter />
+          <form.Subscribe
+            selector={(state) => ({
+              isDirty: state.isDirty,
+              canSubmit: state.canSubmit,
+              isSubmitting: state.isSubmitting,
+            })}
+          >
+            {({ isDirty, canSubmit, isSubmitting }) => (
+              <FormFooter
+                isDirty={isDirty}
+                canSubmit={canSubmit}
+                isSubmitting={isSubmitting || updateProfile.isPending}
+                onReset={() => form.reset()}
+              />
+            )}
+          </form.Subscribe>
         </Form>
       </Section>
 

@@ -1,0 +1,8 @@
+import { z } from 'zod';
+
+export const updateProfileRequestSchema = z.object({
+  displayName: z.string().max(64).nullable(),
+  bio: z.string().max(500).nullable(),
+});
+
+export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;

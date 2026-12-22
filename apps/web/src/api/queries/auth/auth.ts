@@ -8,7 +8,7 @@ export const authWhoamiQueryOptions = queryOptions({
 
   queryFn: async (): Promise<AuthWhoamiResponse | null> => {
     try {
-      return await api.validated('/auth', authWhoamiResponseSchema);
+      return await api.get('/auth', authWhoamiResponseSchema);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         return null;

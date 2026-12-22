@@ -1,38 +1,88 @@
 import type { z } from 'zod';
 import { ApiError } from './api-error';
 
-interface ApiRequestOptions extends RequestInit {
-  params?: Record<string, string>;
+type ApiRequestOptions = Omit<RequestInit, 'body' | 'method'> & {
+  params?: Record<string, string | number | boolean | undefined>;
+};
+
+function isSchema(value: unknown): value is z.ZodType {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'parse' in value &&
+    typeof value.parse === 'function'
+  );
 }
 
-async function request(path: string, options: ApiRequestOptions = {}): Promise<unknown> {
-  const { params, headers, ...init } = options;
+function jsonHeaders(headers?: HeadersInit): Headers {
+  const result = new Headers(headers);
 
-  const requestHeaders = new Headers(headers);
-  requestHeaders.set('Accept', 'application/json');
+  result.set('Accept', 'application/json');
+
+  return result;
+}
+
+function getErrorMessage(data: unknown, fallback: string): string {
+  if (typeof data === 'object' && data !== null && 'message' in data) {
+    const { message } = data;
+
+    if (Array.isArray(message)) {
+      return String(message[0] ?? fallback);
+    }
+
+    if (typeof message === 'string') {
+      return message;
+    }
+  }
+
+  return fallback;
+}
+
+async function request(
+  path: string,
+  method: string,
+  body?: unknown,
+  options: ApiRequestOptions = {},
+): Promise<unknown> {
+  const { params, headers, ...init } = options;
 
   const url = new URL(`/api${path}`, window.location.origin);
 
   if (params) {
-    url.search = new URLSearchParams(params).toString();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined) {
+        url.searchParams.set(key, String(value));
+      }
+    }
+  }
+
+  const isFormData = body instanceof FormData;
+  const requestHeaders = jsonHeaders(headers);
+
+  if (body !== undefined && !isFormData) {
+    requestHeaders.set('Content-Type', 'application/json');
   }
 
   const response = await fetch(url, {
     ...init,
+    method,
     credentials: 'include',
     headers: requestHeaders,
+    body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
   });
 
-  const data: unknown = await response.json().catch(() => undefined);
+  const contentType = response.headers.get('content-type');
+
+  const data: unknown =
+    response.status === 204
+      ? undefined
+      : contentType?.includes('application/json') || contentType?.includes('+json')
+        ? await response.json()
+        : await response.text().then((value) => value || undefined);
 
   if (!response.ok) {
-    const message =
-      typeof data === 'object' && data !== null && 'message' in data
-        ? data.message
-        : response.statusText;
-
     throw new ApiError(
-      Array.isArray(message) ? String(message[0]) : String(message),
+      getErrorMessage(data, response.statusText),
       response.status,
       response.statusText,
       data,
@@ -42,72 +92,133 @@ async function request(path: string, options: ApiRequestOptions = {}): Promise<u
   return data;
 }
 
-function parseResponse<S extends z.ZodType>(data: unknown, schema: S): z.output<S> {
-  return schema.parse(data);
+async function execute(
+  path: string,
+  method: string,
+  body?: unknown,
+  options?: ApiRequestOptions,
+  schema?: z.ZodType,
+): Promise<unknown> {
+  const data = await request(path, method, body, options);
+
+  return schema ? schema.parse(data) : data;
 }
 
-function jsonHeaders(headers?: HeadersInit): Headers {
-  const result = new Headers(headers);
+// GET
 
-  result.set('Accept', 'application/json');
-  result.set('Content-Type', 'application/json');
+function get<T = unknown>(path: string, options?: ApiRequestOptions): Promise<T>;
 
-  return result;
+function get<S extends z.ZodType>(
+  path: string,
+  schema: S,
+  options?: ApiRequestOptions,
+): Promise<z.output<S>>;
+
+function get(
+  path: string,
+  schemaOrOptions?: z.ZodType | ApiRequestOptions,
+  options?: ApiRequestOptions,
+): Promise<unknown> {
+  const schema = isSchema(schemaOrOptions) ? schemaOrOptions : undefined;
+  const requestOptions = isSchema(schemaOrOptions) ? options : schemaOrOptions;
+
+  return execute(path, 'GET', undefined, requestOptions, schema);
+}
+
+// POST
+
+function post<T = unknown>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T>;
+
+function post<S extends z.ZodType>(
+  path: string,
+  body: unknown,
+  schema: S,
+  options?: ApiRequestOptions,
+): Promise<z.output<S>>;
+
+function post(
+  path: string,
+  body?: unknown,
+  schemaOrOptions?: z.ZodType | ApiRequestOptions,
+  options?: ApiRequestOptions,
+): Promise<unknown> {
+  const schema = isSchema(schemaOrOptions) ? schemaOrOptions : undefined;
+  const requestOptions = isSchema(schemaOrOptions) ? options : schemaOrOptions;
+
+  return execute(path, 'POST', body, requestOptions, schema);
+}
+
+// PUT
+
+function put<T = unknown>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T>;
+
+function put<S extends z.ZodType>(
+  path: string,
+  body: unknown,
+  schema: S,
+  options?: ApiRequestOptions,
+): Promise<z.output<S>>;
+
+function put(
+  path: string,
+  body?: unknown,
+  schemaOrOptions?: z.ZodType | ApiRequestOptions,
+  options?: ApiRequestOptions,
+): Promise<unknown> {
+  const schema = isSchema(schemaOrOptions) ? schemaOrOptions : undefined;
+  const requestOptions = isSchema(schemaOrOptions) ? options : schemaOrOptions;
+
+  return execute(path, 'PUT', body, requestOptions, schema);
+}
+
+// PATCH
+
+function patch<T = unknown>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T>;
+
+function patch<S extends z.ZodType>(
+  path: string,
+  body: unknown,
+  schema: S,
+  options?: ApiRequestOptions,
+): Promise<z.output<S>>;
+
+function patch(
+  path: string,
+  body?: unknown,
+  schemaOrOptions?: z.ZodType | ApiRequestOptions,
+  options?: ApiRequestOptions,
+): Promise<unknown> {
+  const schema = isSchema(schemaOrOptions) ? schemaOrOptions : undefined;
+  const requestOptions = isSchema(schemaOrOptions) ? options : schemaOrOptions;
+
+  return execute(path, 'PATCH', body, requestOptions, schema);
+}
+
+// DELETE
+
+function del<T = unknown>(path: string, options?: ApiRequestOptions): Promise<T>;
+
+function del<S extends z.ZodType>(
+  path: string,
+  schema: S,
+  options?: ApiRequestOptions,
+): Promise<z.output<S>>;
+
+function del(
+  path: string,
+  schemaOrOptions?: z.ZodType | ApiRequestOptions,
+  options?: ApiRequestOptions,
+): Promise<unknown> {
+  const schema = isSchema(schemaOrOptions) ? schemaOrOptions : undefined;
+  const requestOptions = isSchema(schemaOrOptions) ? options : schemaOrOptions;
+
+  return execute(path, 'DELETE', undefined, requestOptions, schema);
 }
 
 export const api = {
-  get: (path: string, options?: ApiRequestOptions): Promise<unknown> =>
-    request(path, { ...options, method: 'GET' }),
-
-  post: (path: string, body?: unknown, options?: ApiRequestOptions): Promise<unknown> =>
-    request(path, {
-      ...options,
-      method: 'POST',
-      body: body === undefined ? undefined : JSON.stringify(body),
-      headers: jsonHeaders(options?.headers),
-    }),
-
-  patch: (path: string, body?: unknown, options?: ApiRequestOptions): Promise<unknown> =>
-    request(path, {
-      ...options,
-      method: 'PATCH',
-      body: body === undefined ? undefined : JSON.stringify(body),
-      headers: jsonHeaders(options?.headers),
-    }),
-
-  put: (path: string, body?: unknown, options?: ApiRequestOptions): Promise<unknown> => {
-    const isFormData = body instanceof FormData;
-
-    return request(path, {
-      ...options,
-      method: 'PUT',
-      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
-      headers: isFormData ? options?.headers : jsonHeaders(options?.headers),
-    });
-  },
-
-  delete: (path: string, options?: ApiRequestOptions): Promise<unknown> =>
-    request(path, { ...options, method: 'DELETE' }),
-
-  validated: async <S extends z.ZodType>(
-    path: string,
-    schema: S,
-    options?: ApiRequestOptions,
-  ): Promise<z.output<S>> => {
-    const data = await request(path, options);
-    return parseResponse(data, schema);
-  },
-
-  postValidated: <S extends z.ZodType>(
-    path: string,
-    body: unknown,
-    schema: S,
-    options?: ApiRequestOptions,
-  ): Promise<z.output<S>> =>
-    request(path, {
-      ...options,
-      method: 'POST',
-      body: JSON.stringify(body),
-      headers: jsonHeaders(options?.headers),
-    }).then((data) => parseResponse(data, schema)),
+  get,
+  post,
+  put,
+  patch,
+  delete: del,
 };

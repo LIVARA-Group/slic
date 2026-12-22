@@ -7,7 +7,7 @@ import { queryClient } from '@/shared/lib/query-client';
 
 export const revokeSessionMutationOptions = mutationOptions({
   mutationFn: async (sessionId: SessionSchema['id']): Promise<SuccessResponse> => {
-    return api.postValidated(`/auth/session/logout/${sessionId}`, undefined, successResponseSchema);
+    return api.post(`/auth/session/logout/${sessionId}`, undefined, successResponseSchema);
   },
 });
 

@@ -6,31 +6,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useLogoutSessionMutation } from '@/api/mutations/auth/logout-session.mutation';
 import { focusRing } from '../constants';
 
-function UserAvatar({
-  username,
-  imageUrl,
-  className,
-}: {
-  username: string;
-  imageUrl: string | null;
-  className: string;
-}) {
-  const initial = username.trim().charAt(0).toUpperCase() || '?';
-
-  return (
-    <span
-      aria-hidden="true"
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground font-semibold text-background ${className}`}
-    >
-      {imageUrl ? (
-        <img src={imageUrl} alt="" className="absolute inset-0 size-full object-cover" />
-      ) : (
-        initial
-      )}
-    </span>
-  );
-}
-
 interface Props {
   user: AuthWhoamiResponse;
 }
@@ -78,10 +53,12 @@ export function UserMenu({ user }: Props) {
         className={`inline-flex h-9 items-center gap-2 rounded-full border border-default-200 py-1 pl-1 pr-3 text-sm font-medium transition-colors hover:bg-default-100 ${focusRing} ${open ? 'bg-default-100' : ''}`}
       >
         <Avatar size="sm" className="size-7 text-xs rounded-full">
-          {user.imageUrl && <Avatar.Image alt="" src={user.imageUrl} />}
+          {user.imageUrl && <Avatar.Image alt="Avatar" src={user.imageUrl} />}
           <Avatar.Fallback>{user.username.trim().charAt(0).toUpperCase() || '?'}</Avatar.Fallback>
         </Avatar>
-        <span className="hidden max-w-30 truncate sm:inline">{user.username}</span>
+        <span className="hidden max-w-30 truncate sm:inline">
+          {user.displayName || user.username}
+        </span>
         <ChevronDown
           className={`size-3.5 text-muted transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
         />
@@ -94,7 +71,7 @@ export function UserMenu({ user }: Props) {
       >
         <div className="flex items-center gap-3 p-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">{user.username}</p>
+            <p className="truncate text-sm font-medium text-foreground">@{user.username}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
           </div>
         </div>

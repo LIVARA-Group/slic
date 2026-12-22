@@ -6,7 +6,7 @@ import { useAuth } from '@/shared/hooks/useAuth';
 
 export const revokeAllSessionMutationOptions = mutationOptions({
   mutationFn: async (): Promise<SuccessResponse> => {
-    return api.postValidated('/auth/session/logout-all', undefined, successResponseSchema);
+    return api.post('/auth/session/logout-all', undefined, successResponseSchema);
   },
 });
 

@@ -6,7 +6,7 @@ import { api } from '../../api';
 
 export const logoutSessionMutationOptions = mutationOptions({
   mutationFn: async (): Promise<SuccessResponse> => {
-    return api.postValidated('/auth/session/logout', undefined, successResponseSchema);
+    return api.post('/auth/session/logout', undefined, successResponseSchema);
   },
 });
 

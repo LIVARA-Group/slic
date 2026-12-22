@@ -14,7 +14,7 @@ import { queryClient } from '@/shared/lib/query-client';
 export function useAddPasskeyMutation() {
   return useProtectedMutation<void, Error, undefined>({
     mutationFn: async (values) => {
-      const registration = await api.postValidated(
+      const registration = await api.post(
         '/auth/passkey/registration',
         values,
         passkeyRegistrationResponseSchema,
@@ -29,11 +29,7 @@ export function useAddPasskeyMutation() {
         response,
       };
 
-      await api.postValidated(
-        '/auth/passkey/registration/verify',
-        verification,
-        successResponseSchema,
-      );
+      await api.post('/auth/passkey/registration/verify', verification, successResponseSchema);
     },
 
     onSuccess: async () => {

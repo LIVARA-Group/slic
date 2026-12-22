@@ -13,13 +13,41 @@ export function Panel({ children, tone }: { children: ReactNode; tone?: 'danger'
   return <div className={tone === 'danger' ? dangerPanelClass : panelClass}>{children}</div>;
 }
 
-export function FormFooter({ saveLabel = 'Save changes' }: { saveLabel?: string }) {
+interface FormFooterProps {
+  isDirty?: boolean;
+  canSubmit?: boolean;
+  isSubmitting?: boolean;
+  saveLabel?: string;
+  onReset?: () => void;
+}
+
+export function FormFooter({
+  isDirty = false,
+  canSubmit = false,
+  isSubmitting = false,
+  saveLabel = 'Save changes',
+  onReset,
+}: FormFooterProps) {
   return (
     <div className="flex justify-end gap-2 py-4">
-      <Button type="reset" variant="tertiary">
-        Reset
+      {onReset && (
+        <Button
+          type="button"
+          variant="outline"
+          isDisabled={!isDirty || isSubmitting}
+          onPress={onReset}
+        >
+          Reset
+        </Button>
+      )}
+
+      <Button
+        type="submit"
+        isDisabled={!canSubmit || !isDirty || isSubmitting}
+        isPending={isSubmitting}
+      >
+        {saveLabel}
       </Button>
-      <Button type="submit">{saveLabel}</Button>
     </div>
   );
 }

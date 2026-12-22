@@ -8,7 +8,7 @@ export const sessionQueryOptions = queryOptions({
 
   queryFn: async (): Promise<SessionResponse | null> => {
     try {
-      const res = await api.validated('/auth/session', sessionResponseSchema);
+      const res = await api.get('/auth/session', sessionResponseSchema);
 
       return res;
     } catch (error) {

@@ -21,7 +21,7 @@ export function useSignInMutation() {
     mutationFn: async (values) => {
       const username = values.username?.trim();
 
-      const authentication = await api.postValidated(
+      const authentication = await api.post(
         '/auth/sign-in',
         username ? { username } : {},
         passkeyAuthenticationResponseSchema,
@@ -36,7 +36,7 @@ export function useSignInMutation() {
         response,
       };
 
-      await api.postValidated('/auth/sign-in/verify', verification, successResponseSchema);
+      await api.post('/auth/sign-in/verify', verification, successResponseSchema);
 
       await queryClient.invalidateQueries();
     },

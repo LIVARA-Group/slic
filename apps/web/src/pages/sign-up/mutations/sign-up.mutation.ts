@@ -19,7 +19,7 @@ export function useSignUpMutation() {
 
   return useMutation<void, Error, SignUpAccountRequest>({
     mutationFn: async (values) => {
-      const registration = await api.postValidated(
+      const registration = await api.post(
         '/auth/sign-up',
         values,
         passkeyRegistrationResponseSchema,
@@ -34,7 +34,7 @@ export function useSignUpMutation() {
         response,
       };
 
-      await api.postValidated('/auth/sign-up/verify', verification, successResponseSchema);
+      await api.post('/auth/sign-up/verify', verification, successResponseSchema);
 
       await queryClient.invalidateQueries();
     },

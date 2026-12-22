@@ -4,7 +4,7 @@ import { api } from '@/api/api';
 
 export const statusQuery = queryOptions({
   queryKey: ['status'],
-  queryFn: ({ signal }) => api.validated('/v1/status', statusResponseSchema, { signal }),
+  queryFn: ({ signal }) => api.get('/v1/status', statusResponseSchema, { signal }),
   refetchInterval: 15_000,
   refetchIntervalInBackground: true,
   retry: false,
