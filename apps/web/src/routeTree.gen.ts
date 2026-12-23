@@ -11,10 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
-import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as VerifyTokenRouteImport } from './routes/verify.$token'
+import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
+import { Route as SignUpIndexRouteImport } from './routes/sign-up/index'
+import { Route as VerifyTokenRouteImport } from './routes/verify/$token'
 import { Route as SettingsAboutIndexRouteImport } from './routes/settings/about/index'
 import { Route as SettingsAccountIndexRouteImport } from './routes/settings/account/index'
 import { Route as SettingsAppearanceIndexRouteImport } from './routes/settings/appearance/index'
@@ -39,20 +39,20 @@ const SettingsRouteRoute = SettingsRouteRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SignInRoute = SignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignUpRoute = SignUpRouteImport.update({
-  id: '/sign-up',
-  path: '/sign-up',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SignInIndexRoute = SignInIndexRouteImport.update({
+  id: '/sign-in/',
+  path: '/sign-in/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpIndexRoute = SignUpIndexRouteImport.update({
+  id: '/sign-up/',
+  path: '/sign-up/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyTokenRoute = VerifyTokenRouteImport.update({
   id: '/verify/$token',
@@ -130,10 +130,10 @@ const SettingsSessionsIndexRoute = SettingsSessionsIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/settings': typeof SettingsRouteRouteWithChildren
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
   '/verify/$token': typeof VerifyTokenRoute
   '/settings/': typeof SettingsIndexRoute
+  '/sign-in/': typeof SignInIndexRoute
+  '/sign-up/': typeof SignUpIndexRoute
   '/settings/about/': typeof SettingsAboutIndexRoute
   '/settings/account/': typeof SettingsAccountIndexRoute
   '/settings/appearance/': typeof SettingsAppearanceIndexRoute
@@ -150,10 +150,10 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
   '/verify/$token': typeof VerifyTokenRoute
   '/settings': typeof SettingsIndexRoute
+  '/sign-in': typeof SignInIndexRoute
+  '/sign-up': typeof SignUpIndexRoute
   '/settings/about': typeof SettingsAboutIndexRoute
   '/settings/account': typeof SettingsAccountIndexRoute
   '/settings/appearance': typeof SettingsAppearanceIndexRoute
@@ -172,10 +172,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/settings': typeof SettingsRouteRouteWithChildren
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
   '/verify/$token': typeof VerifyTokenRoute
   '/settings/': typeof SettingsIndexRoute
+  '/sign-in/': typeof SignInIndexRoute
+  '/sign-up/': typeof SignUpIndexRoute
   '/settings/about/': typeof SettingsAboutIndexRoute
   '/settings/account/': typeof SettingsAccountIndexRoute
   '/settings/appearance/': typeof SettingsAppearanceIndexRoute
@@ -195,10 +195,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/settings'
-    | '/sign-in'
-    | '/sign-up'
     | '/verify/$token'
     | '/settings/'
+    | '/sign-in/'
+    | '/sign-up/'
     | '/settings/about/'
     | '/settings/account/'
     | '/settings/appearance/'
@@ -215,10 +215,10 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/sign-in'
-    | '/sign-up'
     | '/verify/$token'
     | '/settings'
+    | '/sign-in'
+    | '/sign-up'
     | '/settings/about'
     | '/settings/account'
     | '/settings/appearance'
@@ -236,10 +236,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/settings'
-    | '/sign-in'
-    | '/sign-up'
     | '/verify/$token'
     | '/settings/'
+    | '/sign-in/'
+    | '/sign-up/'
     | '/settings/about/'
     | '/settings/account/'
     | '/settings/appearance/'
@@ -258,9 +258,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
-  SignInRoute: typeof SignInRoute
-  SignUpRoute: typeof SignUpRoute
   VerifyTokenRoute: typeof VerifyTokenRoute
+  SignInIndexRoute: typeof SignInIndexRoute
+  SignUpIndexRoute: typeof SignUpIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -279,26 +279,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sign-in': {
-      id: '/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof SignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sign-up': {
-      id: '/sign-up'
-      path: '/sign-up'
-      fullPath: '/sign-up'
-      preLoaderRoute: typeof SignUpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/settings/': {
       id: '/settings/'
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof SettingsIndexRouteImport
       parentRoute: typeof SettingsRouteRoute
+    }
+    '/sign-in/': {
+      id: '/sign-in/'
+      path: '/sign-in'
+      fullPath: '/sign-in/'
+      preLoaderRoute: typeof SignInIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up/': {
+      id: '/sign-up/'
+      path: '/sign-up'
+      fullPath: '/sign-up/'
+      preLoaderRoute: typeof SignUpIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/verify/$token': {
       id: '/verify/$token'
@@ -442,9 +442,9 @@ const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
-  SignInRoute: SignInRoute,
-  SignUpRoute: SignUpRoute,
   VerifyTokenRoute: VerifyTokenRoute,
+  SignInIndexRoute: SignInIndexRoute,
+  SignUpIndexRoute: SignUpIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

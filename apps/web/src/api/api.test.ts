@@ -78,11 +78,11 @@ describe('api', () => {
 
       const url = fetchMock.mock.lastCall?.[0];
 
-      expect(url).toBeInstanceOf(URL);
-
-      if (url instanceof URL) {
-        expect(url.searchParams.get('page')).toBe('1');
+      if (!(url instanceof URL)) {
+        throw new Error('Expected fetch to receive a URL instance');
       }
+
+      expect(url.searchParams.get('page')).toBe('1');
     });
   });
 
