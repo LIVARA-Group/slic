@@ -28,10 +28,7 @@ COPY packages/database packages/database
 COPY packages/storage packages/storage
 COPY apps/api apps/api
 
-RUN pnpm --filter @repo/shared build \
-    && pnpm --filter @repo/database build \
-    && pnpm --filter @repo/api build \
-    && pnpm --filter @repo/storage build
+RUN pnpm exec turbo run build --filter=@repo/api...
 
 RUN pnpm --filter @repo/api deploy --prod /out
 

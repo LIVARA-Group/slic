@@ -46,9 +46,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @repo/shared build
-      - run: pnpm --filter @repo/database build
-      - run: pnpm --filter @repo/storage build
+      - run: pnpm exec turbo run build --filter=@repo/web...
       - name: Install Chromium and system dependencies
         run: pnpm --filter @repo/web exec playwright install --with-deps chromium
       - name: Run browser and accessibility tests
@@ -74,7 +72,7 @@ jobs:
       - name: Enforce 500 KiB compressed JavaScript budget
         run: |
           size=$(find apps/web/dist/assets -type f -name '*.js' \
-          -exec gzip -n -c {} \; | wc -c)
+            -exec gzip -n -c {} \; | wc -c)
 
           echo "Compressed JavaScript: ${size} bytes"
           test "$size" -le 512000
