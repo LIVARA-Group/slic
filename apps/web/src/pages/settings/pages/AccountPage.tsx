@@ -12,6 +12,7 @@ import {
 import { type UpdateEmailRequest } from '@repo/shared';
 import { useForm } from '@tanstack/react-form';
 import { useSettingsUser } from '../hooks/useSettingsUser';
+import { formatDateTime } from '../lib/format';
 import { useResendEmailVerifyMutation } from '../mutations/account/resend-email-verify.mutation';
 import { useUpdateEmailMutation } from '../mutations/account/update-email.mutation';
 import { Page } from '../ui/Page';
@@ -145,7 +146,7 @@ export function AccountPage() {
           </SettingRow>
 
           <SettingRow title="Account created">
-            <span className="text-sm text-muted">{/* TODO: Use user.createdAt */}—</span>
+            <span className="text-sm text-muted">{formatDateTime(user.createdAt)}</span>
           </SettingRow>
         </Panel>
       </Section>

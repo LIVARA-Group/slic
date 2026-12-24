@@ -28,6 +28,7 @@ export class AccountService {
         displayName: accounts.displayName,
         bio: accounts.bio,
         imageUrl: accounts.imageUrl,
+        createdAt: accounts.createdAt,
       })
       .from(accounts)
       .where(eq(accounts.id, accountId))

@@ -8,6 +8,7 @@ export const authWhoamiResponseSchema = z.object({
   displayName: z.string().max(64).nullable(),
   bio: z.string().max(500).nullable(),
   imageUrl: z.string().nullable(),
+  createdAt: z.coerce.date(),
 });
 
 export type AuthWhoamiResponse = z.infer<typeof authWhoamiResponseSchema>;
