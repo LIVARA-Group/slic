@@ -7,3 +7,9 @@ export const updateProfileRequestSchema = z.object({
 });
 
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
+
+export const updateEmailRequestSchema = z.object({
+  email: z.email().max(254),
+});
+
+export type UpdateEmailRequest = z.infer<typeof updateEmailRequestSchema>;

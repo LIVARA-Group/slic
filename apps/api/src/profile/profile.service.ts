@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { type Account, accounts, type Database } from '@repo/database';
-import type { SuccessResponse, UpdateProfileRequest } from '@repo/shared';
+import type { SuccessResponse, UpdateEmailRequest, UpdateProfileRequest } from '@repo/shared';
 import { eq } from 'drizzle-orm';
 import { DRIZZLE } from '../database/database.constants.js';
 
@@ -13,6 +13,17 @@ export class ProfileService {
 
   async update(accountId: Account['id'], body: UpdateProfileRequest): Promise<SuccessResponse> {
     await this.database.update(accounts).set(body).where(eq(accounts.id, accountId));
+    return { success: true };
+  }
+
+  async updateEmail(accountId: Account['id'], body: UpdateEmailRequest): Promise<SuccessResponse> {
+    await this.database
+      .update(accounts)
+      .set({
+        ...body,
+        emailVerified: false,
+      })
+      .where(eq(accounts.id, accountId));
     return { success: true };
   }
 }

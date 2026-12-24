@@ -9,15 +9,35 @@ import {
   Label,
   TextField,
 } from '@heroui/react';
-import { Copy } from 'lucide-react';
+import { type UpdateEmailRequest } from '@repo/shared';
+import { useForm } from '@tanstack/react-form';
 import { useSettingsUser } from '../hooks/useSettingsUser';
-import { MOCK } from '../lib/mock';
+import { useUpdateEmailMutation } from '../mutations/profile/update-email.mutation';
 import { Page } from '../ui/Page';
 import { FormFooter, fieldClass, Panel, panelClass, Section } from '../ui/Section';
 import { SettingRow } from '../ui/SettingRow';
 
 export function AccountPage() {
   const user = useSettingsUser();
+  const updateEmail = useUpdateEmailMutation();
+
+  const form = useForm({
+    defaultValues: {
+      email: user.email,
+    },
+
+    onSubmit: async ({ value, formApi }) => {
+      const payload: UpdateEmailRequest = {
+        email: value.email.trim(),
+      };
+
+      await updateEmail.mutateAsync(payload);
+
+      formApi.reset({
+        email: payload.email,
+      });
+    },
+  });
 
   return (
     <Page title="Account" description="Your email and account details.">
@@ -30,42 +50,78 @@ export function AccountPage() {
               We use it for account recovery. Until it’s verified, recovery by email won’t work.
             </Alert.Description>
           </Alert.Content>
-          {/* TODO(mock): send the verification email */}
+          {/* TODO: Implement email verification request. */}
           <Button size="sm">Verify</Button>
         </Alert>
       )}
 
       <Section
         title="Email"
-        description="Used for verification and recovery. You don’t sign in with it."
+        description="Used for verification and recovery. You don't sign in with it."
       >
         <Form
-          key={user.email}
           className={panelClass}
           onSubmit={(event) => {
             event.preventDefault();
-            const email = new FormData(event.currentTarget).get('email');
-            if (typeof email !== 'string') return;
-
-            // TODO(mock): send { email: email.trim() } to the backend.
+            event.stopPropagation();
+            void form.handleSubmit();
           }}
         >
-          <TextField
+          <form.Field
             name="email"
-            type="email"
-            defaultValue={user.email}
-            isRequired
-            className={fieldClass}
+            validators={{
+              onChange: ({ value }) => {
+                if (!value.trim()) return 'Email is required.';
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+                  return 'Enter a valid email address.';
+                }
+                return undefined;
+              },
+            }}
           >
-            <Label>Email address</Label>
-            <Input autoComplete="email" />
-            <Description className="sm:col-start-2">
-              If you change it, you’ll need to verify the new address.
-            </Description>
-            <FieldError className="sm:col-start-2" />
-          </TextField>
+            {(field) => (
+              <TextField
+                name={field.name}
+                type="email"
+                isRequired
+                isInvalid={field.state.meta.errors.length > 0}
+                className={fieldClass}
+              >
+                <Label>Email address</Label>
+                <Input
+                  type="email"
+                  autoComplete="email"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                  placeholder="you@example.com"
+                />
+                <Description className="sm:col-start-2">
+                  If you change it, you'll need to verify the new address.
+                </Description>
+                <FieldError className="sm:col-start-2">
+                  {field.state.meta.errors.join(', ')}
+                </FieldError>
+              </TextField>
+            )}
+          </form.Field>
 
-          <FormFooter />
+          <form.Subscribe
+            selector={(state) => ({
+              isDirty: state.isDirty,
+              canSubmit: state.canSubmit,
+              isSubmitting: state.isSubmitting,
+            })}
+          >
+            {({ isDirty, canSubmit, isSubmitting }) => (
+              <FormFooter
+                isDirty={isDirty}
+                canSubmit={canSubmit}
+                isSubmitting={isSubmitting || updateEmail.isPending}
+                onReset={() => form.reset()}
+              />
+            )}
+          </form.Subscribe>
         </Form>
       </Section>
 
@@ -77,24 +133,12 @@ export function AccountPage() {
             </Chip>
           </SettingRow>
 
-          {/* TODO(mock): take the id and creation date from the user object */}
           <SettingRow title="Account ID" description="Share it with support if you need help.">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs">{user.id}</span>
-              <Button
-                isIconOnly
-                size="sm"
-                variant="tertiary"
-                aria-label="Copy account ID"
-                onPress={() => void navigator.clipboard?.writeText(user.id)}
-              >
-                <Copy size={14} />
-              </Button>
-            </div>
+            <span className="font-mono text-xs">{user.id}</span>
           </SettingRow>
 
           <SettingRow title="Account created">
-            <span className="text-sm text-muted">{MOCK.createdAt}</span>
+            <span className="text-sm text-muted">{/* TODO: Use user.createdAt */}—</span>
           </SettingRow>
         </Panel>
       </Section>
