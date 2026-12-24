@@ -22,15 +22,16 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
 # --- compile and produce a minimal production tree
 FROM deps AS build
 
+COPY turbo.json ./
+
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY packages/database packages/database
 COPY packages/storage packages/storage
 COPY apps/api apps/api
 
-RUN pnpm exec turbo run build --filter=@repo/api...
-
-RUN pnpm --filter @repo/api deploy --prod /out
+RUN pnpm exec turbo run build --filter=@repo/api... \
+    && pnpm --filter @repo/api deploy --prod /out
 
 # --- runtime: no pnpm, no compilers, non-root
 FROM node:${NODE_VERSION}-alpine AS runtime
