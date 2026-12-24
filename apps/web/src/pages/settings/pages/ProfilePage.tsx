@@ -1,7 +1,7 @@
 import { Avatar, Button, Form, Input, Label, TextArea, TextField, toast } from '@heroui/react';
 import { type UpdateProfileRequest, updateProfileRequestSchema } from '@repo/shared';
 import { useForm } from '@tanstack/react-form';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AvatarEditorDialog } from '../components/AvatarEditorDialog';
 import { useSettingsUser } from '../hooks/useSettingsUser';
 import { useUpdateProfileMutation } from '../mutations/profile/update-profile.mutation';
@@ -17,7 +17,21 @@ export function ProfilePage() {
   const user = useSettingsUser();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
+  const [avatarToEdit, setAvatarToEdit] = useState<File | null>(null);
+  const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pendingAvatar) {
+      setAvatarPreview(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(pendingAvatar);
+    setAvatarPreview(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [pendingAvatar]);
 
   const uploadAvatar = useUploadAvatarMutation();
   const updateProfile = useUpdateProfileMutation();
@@ -37,6 +51,11 @@ export function ProfilePage() {
       };
 
       const validatedPayload = updateProfileRequestSchema.parse(payload);
+
+      if (pendingAvatar) {
+        await uploadAvatar.mutateAsync(pendingAvatar);
+        setPendingAvatar(null);
+      }
 
       await updateProfile.mutateAsync(validatedPayload);
 
@@ -65,16 +84,12 @@ export function ProfilePage() {
       return;
     }
 
-    setSelectedAvatar(file);
+    setAvatarToEdit(file);
   };
 
-  const handleAvatarSave = async (file: File) => {
-    try {
-      await uploadAvatar.mutateAsync(file);
-      setSelectedAvatar(null);
-    } catch {
-      // The mutation already displays the error toast.
-    }
+  const handleAvatarSave = async (file: File): Promise<void> => {
+    setPendingAvatar(file);
+    setAvatarToEdit(null);
   };
 
   return (
@@ -83,7 +98,12 @@ export function ProfilePage() {
         <Panel>
           <div className="flex items-center gap-4 py-5">
             <Avatar size="lg" className="size-20 text-2xl">
-              {user.imageUrl && <Avatar.Image alt="Profile picture" src={user.imageUrl} />}
+              {avatarPreview ? (
+                <Avatar.Image alt="Profile picture" src={avatarPreview} />
+              ) : user.imageUrl ? (
+                <Avatar.Image alt="Profile picture" src={user.imageUrl} />
+              ) : null}
+
               <Avatar.Fallback>{user.username.charAt(0).toUpperCase()}</Avatar.Fallback>
             </Avatar>
 
@@ -113,6 +133,9 @@ export function ProfilePage() {
             </Button>
           </div>
         </Panel>
+        {pendingAvatar && (
+          <p className="mt-1 text-xs text-warning">New profile picture — not saved yet.</p>
+        )}
       </Section>
 
       <Section title="Public profile">
@@ -181,20 +204,23 @@ export function ProfilePage() {
           >
             {({ isDirty, canSubmit, isSubmitting }) => (
               <FormFooter
-                isDirty={isDirty}
+                isDirty={isDirty || pendingAvatar !== null}
                 canSubmit={canSubmit}
-                isSubmitting={isSubmitting || updateProfile.isPending}
-                onReset={() => form.reset()}
+                isSubmitting={isSubmitting || updateProfile.isPending || uploadAvatar.isPending}
+                onReset={() => {
+                  form.reset();
+                  setPendingAvatar(null);
+                }}
               />
             )}
           </form.Subscribe>
         </Form>
       </Section>
 
-      {selectedAvatar && (
+      {avatarToEdit && (
         <AvatarEditorDialog
-          file={selectedAvatar}
-          onCancel={() => setSelectedAvatar(null)}
+          file={avatarToEdit}
+          onCancel={() => setAvatarToEdit(null)}
           onSave={handleAvatarSave}
         />
       )}
