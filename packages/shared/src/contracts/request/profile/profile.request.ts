@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const updateProfileRequestSchema = z.object({
+  username: z.string().min(3).max(32),
   displayName: z.string().max(64).nullable(),
   bio: z.string().max(500).nullable(),
 });

@@ -24,12 +24,14 @@ export function ProfilePage() {
 
   const form = useForm({
     defaultValues: {
+      username: user.username,
       displayName: user.displayName ?? '',
       bio: user.bio ?? '',
     },
 
     onSubmit: async ({ value, formApi }) => {
       const payload: UpdateProfileRequest = {
+        username: value.username.trim(),
         displayName: value.displayName.trim() || null,
         bio: value.bio.trim() || null,
       };
@@ -122,6 +124,26 @@ export function ProfilePage() {
             void form.handleSubmit();
           }}
         >
+          <form.Field name="username">
+            {(field) => (
+              <TextField name={field.name} className={fieldClass}>
+                <Label>Username</Label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">
+                    @
+                  </span>
+                  <Input
+                    className="pl-7"
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value.replace(/^@+/, ''))}
+                    placeholder="username"
+                    autoComplete="username"
+                  />
+                </div>
+              </TextField>
+            )}
+          </form.Field>
+
           <form.Field name="displayName">
             {(field) => (
               <TextField name={field.name} className={fieldClass}>
