@@ -34,9 +34,10 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-
     env:
       DATABASE_URL: postgres://slic:slic@localhost:5432/slic_test
+      RESEND_API_KEY: re_test_key
+      MAIL_FROM: SLIC <test@example.com>
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,7 +47,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec turbo run build --filter=@repo/web...
+      - name: Build API and Web dependencies
+        run: pnpm exec turbo run build --filter=@repo/api... --filter=@repo/web...
       - name: Install Chromium and system dependencies
         run: pnpm --filter @repo/web exec playwright install --with-deps chromium
       - name: Run browser and accessibility tests
