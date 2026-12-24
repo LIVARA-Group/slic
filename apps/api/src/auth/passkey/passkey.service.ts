@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -39,6 +38,7 @@ import {
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 import { and, eq, gt, isNull } from 'drizzle-orm';
+import { v7 as uuidv7 } from 'uuid';
 import type { Env } from '../../config/env.js';
 import { DRIZZLE } from '../../database/database.constants.js';
 import { ChallengeStoreService } from '../challenge/challenge.service.js';
@@ -83,7 +83,7 @@ export class PasskeyService {
       userVerification: 'required',
     });
 
-    const flowId = randomUUID();
+    const flowId = uuidv7();
     const expiresAt = new Date(Date.now() + CHALLENGE_TTL_MS);
 
     await this.challengeStore.create({
@@ -747,7 +747,7 @@ export class PasskeyService {
       })),
     });
 
-    const flowId = randomUUID();
+    const flowId = uuidv7();
     const expiresAt = new Date(Date.now() + CHALLENGE_TTL_MS);
 
     await this.challengeStore.create({

@@ -62,7 +62,7 @@ export class SessionController {
   @UseGuards(SessionGuard)
   async revokeSession(
     @CurrentAuth() auth: AuthenticatedContext,
-    @Param('sessionId', ParseUUIDPipe) sessionId: Session['id'],
+    @Param('sessionId', new ParseUUIDPipe({ version: '7' })) sessionId: Session['id'],
   ): Promise<SuccessResponse> {
     await this.sessionService.revokeById(auth.session.accountId, sessionId);
 

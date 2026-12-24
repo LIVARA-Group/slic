@@ -76,7 +76,7 @@ export class PasskeyController {
   @HttpCode(HttpStatus.NO_CONTENT)
   removePasskey(
     @CurrentAuth() auth: AuthenticatedRequest['auth'],
-    @Param('passkeyId', ParseUUIDPipe) passkeyId: Passkey['id'],
+    @Param('passkeyId', new ParseUUIDPipe({ version: '7' })) passkeyId: Passkey['id'],
   ): Promise<void> {
     return this.passkeyService.removePasskey(auth.session.accountId, passkeyId);
   }
