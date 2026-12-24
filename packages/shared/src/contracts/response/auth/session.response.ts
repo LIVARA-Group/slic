@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { dateSchema } from '../../global.js';
 
 export const sessionTypeSchema = z.enum(['authenticated', 'recovery']);
 
@@ -17,10 +16,10 @@ export const sessionSchema = z.object({
     })
     .nullable(),
   passkeyId: z.uuid().nullable(),
-  expiresAt: dateSchema,
-  revokedAt: dateSchema.nullable(),
-  createdAt: dateSchema,
-  updatedAt: dateSchema,
+  expiresAt: z.coerce.date(),
+  revokedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
 });
 
 export type SessionSchema = z.infer<typeof sessionSchema>;

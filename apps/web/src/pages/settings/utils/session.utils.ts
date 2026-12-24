@@ -42,8 +42,8 @@ function getLocation(session: SessionSchema): string {
   return [location.city, location.country].filter(Boolean).join(', ') || 'Unknown location';
 }
 
-function getLastActive(date: string): string {
-  const minutes = Math.floor((Date.now() - new Date(date).getTime()) / 60_000);
+function getLastActive(date: Date): string {
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60_000);
 
   return new Intl.RelativeTimeFormat('en', {
     numeric: 'auto',

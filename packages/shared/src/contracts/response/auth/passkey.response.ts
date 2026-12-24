@@ -33,9 +33,9 @@ export const passkeySchema = z.object({
   deviceType: z.custom<CredentialDeviceType>().nullable(),
   backedUp: z.boolean(),
   name: z.string().nullable(),
-  lastUsedAt: z.iso.datetime().nullable(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  lastUsedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
 });
 
 export type PasskeySchema = z.infer<typeof passkeySchema>;
