@@ -12,7 +12,8 @@ import {
 import { type UpdateEmailRequest } from '@repo/shared';
 import { useForm } from '@tanstack/react-form';
 import { useSettingsUser } from '../hooks/useSettingsUser';
-import { useUpdateEmailMutation } from '../mutations/profile/update-email.mutation';
+import { useResendEmailVerifyMutation } from '../mutations/account/resend-email-verify.mutation';
+import { useUpdateEmailMutation } from '../mutations/account/update-email.mutation';
 import { Page } from '../ui/Page';
 import { FormFooter, fieldClass, Panel, panelClass, Section } from '../ui/Section';
 import { SettingRow } from '../ui/SettingRow';
@@ -20,6 +21,7 @@ import { SettingRow } from '../ui/SettingRow';
 export function AccountPage() {
   const user = useSettingsUser();
   const updateEmail = useUpdateEmailMutation();
+  const resendEmailVerify = useResendEmailVerifyMutation();
 
   const form = useForm({
     defaultValues: {
@@ -50,8 +52,13 @@ export function AccountPage() {
               We use it for account recovery. Until it’s verified, recovery by email won’t work.
             </Alert.Description>
           </Alert.Content>
-          {/* TODO: Implement email verification request. */}
-          <Button size="sm">Verify</Button>
+          <Button
+            size="sm"
+            isPending={resendEmailVerify.isPending}
+            onPress={() => resendEmailVerify.mutate()}
+          >
+            Resend email
+          </Button>
         </Alert>
       )}
 
