@@ -15,18 +15,24 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
 COPY packages/database/package.json packages/database/
+COPY packages/storage/package.json packages/storage/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     pnpm install --frozen-lockfile --store-dir /pnpm-store --filter @repo/api...
 
 # --- compile and produce a minimal production tree
 FROM deps AS build
+
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY packages/database packages/database
+COPY packages/storage packages/storage
 COPY apps/api apps/api
+
 RUN pnpm --filter @repo/shared build \
     && pnpm --filter @repo/database build \
-    && pnpm --filter @repo/api build
+    && pnpm --filter @repo/api build \
+    && pnpm --filter @repo/storage build
+
 RUN pnpm --filter @repo/api deploy --prod /out
 
 # --- runtime: no pnpm, no compilers, non-root
