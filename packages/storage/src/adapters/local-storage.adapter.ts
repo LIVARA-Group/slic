@@ -2,6 +2,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import type { LocalStorageOptions, PutObjectInput, StorageAdapter } from '../storage.types.js';
 import { assertStorageKey } from '../storage-key.js';
+import { trimTrailingSlashes } from '../utils/trim-trailing-slashes.js';
 
 export class LocalStorageAdapter implements StorageAdapter {
   private readonly root: string;
@@ -9,7 +10,7 @@ export class LocalStorageAdapter implements StorageAdapter {
 
   constructor(options: LocalStorageOptions) {
     this.root = resolve(options.rootDirectory);
-    this.publicUrl = options.publicUrl.replace(/\/+$/, '');
+    this.publicUrl = trimTrailingSlashes(options.publicUrl);
   }
 
   async put(input: PutObjectInput): Promise<void> {
