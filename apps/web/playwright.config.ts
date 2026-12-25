@@ -4,11 +4,9 @@ const ci = Boolean(process.env.CI);
 
 const recoverySecret = process.env.RECOVERY_PHRASE_SECRET;
 
-console.log('[E2E ENV]', {
-  recoverySecretExists: Boolean(recoverySecret),
-  recoverySecretLength: recoverySecret?.length,
-  recoverySecretHex: recoverySecret ? /^[0-9a-fA-F]{64}$/.test(recoverySecret) : false,
-});
+if (!recoverySecret || !/^[0-9a-fA-F]{64}$/.test(recoverySecret)) {
+  throw new Error('RECOVERY_PHRASE_SECRET must contain exactly 64 hexadecimal characters');
+}
 
 export default defineConfig({
   testDir: './e2e',
