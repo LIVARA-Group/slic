@@ -4,7 +4,7 @@ import { ApiError } from '@/api/api-error';
 import { useProtectedMutation } from '@/shared/hooks/useProtectedMutation';
 
 export function useResendEmailVerifyMutation() {
-  return useProtectedMutation<void, Error, void>({
+  return useProtectedMutation<void, Error, unknown>({
     mutationFn: async () => {
       await api.post('/auth/email-verification/resend');
     },

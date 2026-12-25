@@ -11,7 +11,7 @@ export function useDeletePhraseMutation() {
       api.delete(`/auth/recovery-phrase/${values.id}`, successResponseSchema),
 
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['auth', 'settings', 'phrases'],
       });
 

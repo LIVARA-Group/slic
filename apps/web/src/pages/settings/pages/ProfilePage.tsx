@@ -24,15 +24,17 @@ export function ProfilePage() {
   useEffect(() => {
     if (!pendingAvatar) {
       setAvatarPreview(null);
-      return;
+      return undefined;
     }
 
     const url = URL.createObjectURL(pendingAvatar);
+
     setAvatarPreview(url);
 
-    return () => URL.revokeObjectURL(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
   }, [pendingAvatar]);
-
   const uploadAvatar = useUploadAvatarMutation();
   const updateProfile = useUpdateProfileMutation();
 

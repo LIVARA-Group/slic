@@ -15,11 +15,11 @@ export function useConfirmPhraseMutation() {
       api.post('/auth/recovery-phrase/confirm', values, successResponseSchema),
 
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['auth', 'settings', 'phrases'],
       });
 
-      toast.success('Your recovery phrase saved.');
+      toast.success('Recovery phrase confirmed.');
     },
 
     onError: (error) => {
