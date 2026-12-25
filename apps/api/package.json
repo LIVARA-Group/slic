@@ -24,6 +24,7 @@
     "@repo/database": "workspace:*",
     "@repo/shared": "workspace:*",
     "@repo/storage": "workspace:*",
+    "@scure/bip39": "^2.5.0",
     "@simplewebauthn/server": "^14.1.0",
     "cookie-parser": "^1.4.7",
     "drizzle-orm": "^0.45.4",
@@ -43,9 +44,9 @@
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^12.0.17",
+    "@nestjs/testing": "^12.7.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/escape-html": "^1.0.4",
-    "@nestjs/testing": "^12.7.0",
     "@types/express": "^5.0.0",
     "@types/multer": "^2.3.0",
     "@types/node": "catalog:",

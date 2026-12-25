@@ -38,6 +38,7 @@ jobs:
       DATABASE_URL: postgres://slic:slic@localhost:5432/slic_test
       RESEND_API_KEY: re_test_key
       MAIL_FROM: SLIC <test@example.com>
+      RECOVERY_PHRASE_SECRET: 0000000000000000000000000000000000000000000000000000000000000000
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Check, Circle } from 'lucide-react';
 import { settingsPasskeysQueryOptions } from '@/api/queries/auth/settings';
-import { useHasRecoveryPhrase } from '../hooks/useHasRecoveryPhrase';
+import { useRecoveryPhrases } from '../hooks/useRecoveryPhrases';
 import { useSettingsUser } from '../hooks/useSettingsUser';
 import { Page } from '../ui/Page';
 import { Panel, Section } from '../ui/Section';
@@ -11,7 +11,7 @@ import { SettingRow, SettingSwitch } from '../ui/SettingRow';
 
 export function SecurityPage() {
   const user = useSettingsUser();
-  const hasRecoveryPhrase = useHasRecoveryPhrase();
+  const { hasRecoveryPhrase } = useRecoveryPhrases();
   const { data: passkeys } = useQuery(settingsPasskeysQueryOptions);
   const passkeyCount = passkeys?.items.length ?? 0;
 

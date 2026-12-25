@@ -9,8 +9,9 @@ import { EmailVerificationService } from './email/email-verification.service.js'
 import { GeoIpService } from './geoip/geoip.service.js';
 import { PasskeyController } from './passkey/passkey.controller.js';
 import { PasskeyService } from './passkey/passkey.service.js';
-import { RecoveryController } from './recovery/recovery.controller.js';
-import { RecoveryService } from './recovery/recovery.service.js';
+import { RecoveryPhraseController } from './recovery-phrase/recovery-phrase.controller.js';
+import { RecoveryPhraseCrypto } from './recovery-phrase/recovery-phrase.crypto.js';
+import { RecoveryPhraseService } from './recovery-phrase/recovery-phrase.service.js';
 import { RegistrationFlowService } from './registration/registration-flow.service.js';
 import { SessionController } from './session/session.controller.js';
 import { SessionGuard } from './session/session.guard.js';
@@ -22,7 +23,7 @@ import { SettingsService } from './settings/settings.service.js';
   imports: [EmailModule, StorageModule],
   controllers: [
     AuthController,
-    RecoveryController,
+    RecoveryPhraseController,
     SessionController,
     EmailVerificationController,
     SettingsController,
@@ -31,7 +32,8 @@ import { SettingsService } from './settings/settings.service.js';
   providers: [
     AccountService,
     PasskeyService,
-    RecoveryService,
+    RecoveryPhraseService,
+    RecoveryPhraseCrypto,
     SessionService,
     SessionGuard,
     EmailVerificationService,
@@ -40,6 +42,6 @@ import { SettingsService } from './settings/settings.service.js';
     SettingsService,
     GeoIpService,
   ],
-  exports: [SessionService, SessionGuard, EmailVerificationService],
+  exports: [SessionService, SessionGuard, EmailVerificationService, RecoveryPhraseCrypto],
 })
 export class AuthModule {}

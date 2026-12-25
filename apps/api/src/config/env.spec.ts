@@ -3,6 +3,7 @@ import { validateEnv } from './env.js';
 const validEnv = {
   RESEND_API_KEY: 're_test_api_key',
   MAIL_FROM: 'SLIC <slic@example.com>',
+  RECOVERY_PHRASE_SECRET: 'a'.repeat(64),
 };
 
 describe('validateEnv', () => {
@@ -69,5 +70,29 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ RESEND_API_KEY: '', MAIL_FROM: '' })).toThrow(
       /Invalid environment configuration/,
     );
+  });
+
+  it('requires RECOVERY_PHRASE_SECRET', () => {
+    expect(() =>
+      validateEnv({
+        ...validEnv,
+        RECOVERY_PHRASE_SECRET: undefined,
+      }),
+    ).toThrow(/RECOVERY_PHRASE_SECRET/);
+  });
+
+  it('rejects an invalid RECOVERY_PHRASE_SECRET', () => {
+    expect(() =>
+      validateEnv({
+        ...validEnv,
+        RECOVERY_PHRASE_SECRET: 'invalid-secret',
+      }),
+    ).toThrow(/RECOVERY_PHRASE_SECRET/);
+  });
+
+  it('accepts a valid RECOVERY_PHRASE_SECRET', () => {
+    const env = validateEnv(validEnv);
+
+    expect(env.RECOVERY_PHRASE_SECRET).toBe('a'.repeat(64));
   });
 });

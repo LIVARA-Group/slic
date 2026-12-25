@@ -249,6 +249,9 @@ importers:
       '@repo/storage':
         specifier: workspace:*
         version: link:../../packages/storage
+      '@scure/bip39':
+        specifier: ^2.5.0
+        version: 2.5.0
       '@simplewebauthn/server':
         specifier: ^14.1.0
         version: 14.2.1
@@ -364,9 +367,6 @@ importers:
       '@repo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@scure/bip39':
-        specifier: ^2.4.0
-        version: 2.5.0
       '@simplewebauthn/browser':
         specifier: 14.0.0
         version: 14.0.0
@@ -492,6 +492,9 @@ importers:
 
   packages/shared:
     dependencies:
+      '@scure/bip39':
+        specifier: ^2.5.0
+        version: 2.5.0
       '@simplewebauthn/server':
         specifier: 14.1.0
         version: 14.1.0

@@ -1,38 +1,148 @@
 #!/usr/bin/env bash
-# One-time preparation of a fresh Ubuntu/Debian server. REVIEW BEFORE RUNNING, run as root.
-# Usage: DEPLOY_USER=deploy APP_DIR=/opt/app DOMAIN=example.com ACME_EMAIL=you@example.com ./bootstrap-server.sh
+# One-time preparation of a fresh Ubuntu/Debian server.
+# REVIEW BEFORE RUNNING. Run as root.
+#
+# Usage:
+# DEPLOY_USER=deploy \
+# APP_DIR=/opt/app \
+# DOMAIN=example.com \
+# ACME_EMAIL=you@example.com \
+# ./bootstrap-server.sh
+
 set -euo pipefail
 
 DEPLOY_USER="${DEPLOY_USER:-deploy}"
 APP_DIR="${APP_DIR:-/opt/app}"
-: "${DOMAIN:?set DOMAIN}"; : "${ACME_EMAIL:?set ACME_EMAIL}"
 
+: "${DOMAIN:?set DOMAIN}"
+: "${ACME_EMAIL:?set ACME_EMAIL}"
+
+# Require root.
+if [[ "$EUID" -ne 0 ]]; then
+  echo "ERROR: run this script as root" >&2
+  exit 1
+fi
+
+# Validate configuration.
+if [[ ! "$DOMAIN" =~ ^[a-zA-Z0-9.-]+$ ]]; then
+  echo "ERROR: DOMAIN must be a hostname without a scheme or path" >&2
+  exit 1
+fi
+
+if [[ ! "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*[$]?$ ]]; then
+  echo "ERROR: invalid DEPLOY_USER" >&2
+  exit 1
+fi
+
+if [[ "$APP_DIR" != /* ]]; then
+  echo "ERROR: APP_DIR must be an absolute path" >&2
+  exit 1
+fi
+
+# Install required packages.
 apt-get update -y
-apt-get install -y ca-certificates curl ufw fail2ban unattended-upgrades
-command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
+apt-get install -y \
+  ca-certificates \
+  curl \
+  ufw \
+  fail2ban \
+  unattended-upgrades
 
-id "$DEPLOY_USER" >/dev/null 2>&1 || adduser --disabled-password --gecos "" "$DEPLOY_USER"
-usermod -aG docker "$DEPLOY_USER"   # NOTE: docker group membership is root-equivalent on this host.
-install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 750 "$APP_DIR"
-install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 700 "/home/$DEPLOY_USER/.ssh"
+# Install Docker if it is not already available.
+if ! command -v docker >/dev/null 2>&1; then
+  curl -fsSL https://get.docker.com | sh
+fi
 
-if [ ! -f "$APP_DIR/.env" ]; then
+# Enable Docker and verify Compose.
+systemctl enable --now docker
+docker compose version >/dev/null
+
+# Create deployment user.
+if ! id "$DEPLOY_USER" >/dev/null 2>&1; then
+  adduser --disabled-password --gecos "" "$DEPLOY_USER"
+fi
+
+# Docker group membership is effectively root-equivalent.
+usermod -aG docker "$DEPLOY_USER"
+
+# Prepare application directory.
+install -d \
+  -o "$DEPLOY_USER" \
+  -g "$DEPLOY_USER" \
+  -m 750 \
+  "$APP_DIR"
+
+# Prepare SSH directory.
+install -d \
+  -o "$DEPLOY_USER" \
+  -g "$DEPLOY_USER" \
+  -m 700 \
+  "/home/$DEPLOY_USER/.ssh"
+
+# Create production environment only once.
+if [[ ! -f "$APP_DIR/.env" ]]; then
   umask 077
+
   cat > "$APP_DIR/.env" <<ENV
 DOMAIN=${DOMAIN}
 ACME_EMAIL=${ACME_EMAIL}
+
 POSTGRES_USER=app
-POSTGRES_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -d '/+=\n')
+POSTGRES_PASSWORD=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
 POSTGRES_DB=app
+
 LOG_LEVEL=log
+
+WEBAUTHN_RP_ID=${DOMAIN}
+WEBAUTHN_ORIGIN=https://${DOMAIN}
+
+RESEND_API_KEY=
+MAIL_FROM=
+
+RECOVERY_PHRASE_SECRET=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+
+STORAGE_PUBLIC_URL=
+S3_BUCKET=
+S3_REGION=auto
+S3_ENDPOINT=
+S3_ACCESS_KEY_ID=
+S3_SECRET_ACCESS_KEY=
+S3_FORCE_PATH_STYLE=false
 ENV
+
+  chmod 600 "$APP_DIR/.env"
   chown "$DEPLOY_USER:$DEPLOY_USER" "$APP_DIR/.env"
+
+  echo "Created $APP_DIR/.env"
+else
+  echo "Existing $APP_DIR/.env found; leaving it unchanged."
 fi
 
-ufw default deny incoming; ufw default allow outgoing
-ufw allow 22/tcp; ufw allow 80/tcp; ufw allow 443/tcp; ufw allow 443/udp
-ufw --force enable
-systemctl enable --now fail2ban unattended-upgrades
+# Configure firewall.
+# If SSH uses a custom port, change this rule before enabling UFW.
+ufw default deny incoming
+ufw default allow outgoing
 
-echo "Done. Next: add the CI deploy public key to /home/$DEPLOY_USER/.ssh/authorized_keys,"
-echo "point DNS for ${DOMAIN} at this server, then push to the 'production' branch."
+ufw allow 22/tcp
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw allow 443/udp
+
+ufw --force enable
+
+# Enable security services.
+systemctl enable --now fail2ban
+systemctl enable --now unattended-upgrades
+
+echo
+echo "Server bootstrap completed."
+echo
+echo "Application directory: $APP_DIR"
+echo "Deployment user: $DEPLOY_USER"
+echo "Domain: $DOMAIN"
+echo
+echo "Next: configure $APP_DIR/.env, add the CI SSH key,"
+echo "configure DNS, and deploy the application."
+echo
+echo "WARNING: Back up production secrets securely."
+echo "Changing RECOVERY_PHRASE_SECRET invalidates existing recovery phrase hashes."

@@ -25,6 +25,9 @@ export default defineConfig({
         ...process.env,
         RESEND_API_KEY: process.env.RESEND_API_KEY ?? 're_test_api_key',
         MAIL_FROM: process.env.MAIL_FROM ?? 'SLIC <test@example.com>',
+        RECOVERY_PHRASE_SECRET:
+          process.env.RECOVERY_PHRASE_SECRET ??
+          '0000000000000000000000000000000000000000000000000000000000000000',
       },
     },
     {

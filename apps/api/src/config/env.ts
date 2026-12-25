@@ -30,6 +30,10 @@ export const envSchema = z
 
     RESEND_API_KEY: z.string().min(1),
     MAIL_FROM: z.string().min(1),
+
+    RECOVERY_PHRASE_SECRET: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/i, 'Must be a 32-byte hexadecimal secret'),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === 'production' && env.STORAGE_DRIVER !== 's3') {

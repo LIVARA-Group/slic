@@ -1,19 +1,26 @@
-import { Chip } from '@heroui/react';
+import { Button, Chip } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
-import { Fingerprint, KeyRound, Mail } from 'lucide-react';
+import { Fingerprint, KeyRound, Mail, Trash2 } from 'lucide-react';
 import { settingsPasskeysQueryOptions } from '@/api/queries/auth/settings';
-import { RecoveryPhraseDialog } from '../components/RecoveryPhraseDialog';
-import { useHasRecoveryPhrase } from '../hooks/useHasRecoveryPhrase';
+import { RecoveryPhraseSetup } from '../components/RecoveryPhraseSetup';
+import { useRecoveryPhrases } from '../hooks/useRecoveryPhrases';
 import { useSettingsUser } from '../hooks/useSettingsUser';
+import { formatDateTime } from '../lib/format';
+import { useDeletePhraseMutation } from '../mutations/phrase/delete-phrase.mutation';
 import { Page } from '../ui/Page';
 import { Row } from '../ui/Row';
 import { Panel, Section } from '../ui/Section';
 
 export function RecoveryPage() {
   const user = useSettingsUser();
-  const hasRecoveryPhrase = useHasRecoveryPhrase();
+
+  const { phrases, hasRecoveryPhrase, isPending: isPhrasesPending } = useRecoveryPhrases();
+
   const { data: passkeys } = useQuery(settingsPasskeysQueryOptions);
+
   const hasBackupPasskey = (passkeys?.items.length ?? 0) >= 2;
+
+  const deleteMutation = useDeletePhraseMutation();
 
   return (
     <Page title="Recovery" description="Ways to get back into your account if you lose access.">
@@ -29,6 +36,7 @@ export function RecoveryPage() {
               </Chip>
             }
           />
+
           <Row
             icon={<Fingerprint size={18} />}
             title="Backup passkey"
@@ -39,6 +47,7 @@ export function RecoveryPage() {
               </Chip>
             }
           />
+
           <Row
             icon={<KeyRound size={18} />}
             title="Recovery phrase"
@@ -52,23 +61,55 @@ export function RecoveryPage() {
         </Panel>
       </Section>
 
-      <Section
-        title="Recovery phrase"
-        description="For when you can’t reach your email or your passkeys."
-      >
-        <Panel>
-          <Row
-            icon={<KeyRound size={18} />}
-            title={hasRecoveryPhrase ? 'Recovery phrase saved' : 'No recovery phrase yet'}
-            meta={[
-              hasRecoveryPhrase
-                ? 'Creating a new one makes the old phrase stop working.'
-                : 'It’s shown once, so have somewhere safe to write it down.',
-            ]}
-            trailing={<RecoveryPhraseDialog saved={hasRecoveryPhrase} />}
-          />
-        </Panel>
-      </Section>
+      {!isPhrasesPending && phrases.length === 0 && (
+        <RecoveryPhraseSetup hasRecoveryPhrase={hasRecoveryPhrase} />
+      )}
+      {/*<RecoveryPhraseSetup hasRecoveryPhrase={hasRecoveryPhrase} />*/}
+
+      {!isPhrasesPending && phrases.length > 0 && (
+        <Section title="Registered phrases" description="Manage and review your recovery phrases.">
+          <Panel>
+            {phrases.map((phrase) => (
+              <Row
+                key={phrase.id}
+                icon={<KeyRound size={18} />}
+                title={`Recovery phrase · ${phrase.id.slice(0, 8)}`}
+                meta={[
+                  phrase.confirmedAt
+                    ? `Confirmed ${formatDateTime(phrase.confirmedAt)}`
+                    : 'Awaiting confirmation',
+                  phrase.usedAt ? `Last used ${formatDateTime(phrase.usedAt)}` : 'Never used',
+                ]}
+                trailing={
+                  <div className="flex items-center gap-2">
+                    <Chip
+                      size="sm"
+                      variant="soft"
+                      color={phrase.confirmedAt ? 'success' : 'warning'}
+                    >
+                      {phrase.confirmedAt ? 'Active' : 'Pending'}
+                    </Chip>
+
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="ghost"
+                      aria-label="Delete recovery phrase"
+                      isDisabled={deleteMutation.isPending}
+                      isPending={
+                        deleteMutation.isPending && deleteMutation.variables?.id === phrase.id
+                      }
+                      onPress={() => deleteMutation.mutate({ id: phrase.id })}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                }
+              />
+            ))}
+          </Panel>
+        </Section>
+      )}
     </Page>
   );
 }
