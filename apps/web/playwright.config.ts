@@ -2,12 +2,6 @@ import { defineConfig, devices } from '@playwright/test';
 
 const ci = Boolean(process.env.CI);
 
-const recoverySecret = process.env.RECOVERY_PHRASE_SECRET;
-
-if (!recoverySecret || !/^[0-9a-fA-F]{64}$/.test(recoverySecret)) {
-  throw new Error('RECOVERY_PHRASE_SECRET must contain exactly 64 hexadecimal characters');
-}
-
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
