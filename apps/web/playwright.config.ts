@@ -2,6 +2,14 @@ import { defineConfig, devices } from '@playwright/test';
 
 const ci = Boolean(process.env.CI);
 
+const recoverySecret = process.env.RECOVERY_PHRASE_SECRET;
+
+console.log('[E2E ENV]', {
+  recoverySecretExists: Boolean(recoverySecret),
+  recoverySecretLength: recoverySecret?.length,
+  recoverySecretHex: recoverySecret ? /^[0-9a-fA-F]{64}$/.test(recoverySecret) : false,
+});
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -25,9 +33,7 @@ export default defineConfig({
         ...process.env,
         RESEND_API_KEY: process.env.RESEND_API_KEY ?? 're_test_api_key',
         MAIL_FROM: process.env.MAIL_FROM ?? 'SLIC <test@example.com>',
-        RECOVERY_PHRASE_SECRET:
-          process.env.RECOVERY_PHRASE_SECRET ??
-          '0000000000000000000000000000000000000000000000000000000000000000',
+        RECOVERY_PHRASE_SECRET: process.env.RECOVERY_PHRASE_SECRET ?? 'a'.repeat(64),
       },
     },
     {
