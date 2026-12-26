@@ -30,16 +30,25 @@ COPY packages/storage packages/storage
 COPY apps/api apps/api
 
 RUN pnpm exec turbo run build --filter=@repo/api... \
-    && pnpm --filter @repo/api deploy --prod /out
+    && pnpm --filter @repo/api deploy --prod /out \
+    && pnpm --filter @repo/database deploy /migrator
 
-# --- runtime: no pnpm, no compilers, non-root
+# --- runtime: no compilers, non-root; pnpm and drizzle-kit for the pre-deploy migration
 FROM node:${NODE_VERSION}-alpine AS runtime
 ARG APP_VERSION=dev
+ARG PNPM_VERSION
 ENV NODE_ENV=production PORT=3000 APP_VERSION=${APP_VERSION}
+RUN npm install -g pnpm@${PNPM_VERSION}
 WORKDIR /app
 COPY --from=build --chown=node:node /out/package.json ./
 COPY --from=build --chown=node:node /out/node_modules ./node_modules
 COPY --from=build --chown=node:node /out/dist ./dist
+# `pnpm --filter @repo/database db:migrate` needs a workspace, the package and its migrations
+RUN printf 'packages:\n  - packages/*\nverifyDepsBeforeRun: false\n' > pnpm-workspace.yaml
+COPY --from=build --chown=node:node /migrator/package.json ./packages/database/
+COPY --from=build --chown=node:node /migrator/node_modules ./packages/database/node_modules
+COPY --from=build --chown=node:node /repo/packages/database/drizzle.config.ts ./packages/database/
+COPY --from=build --chown=node:node /repo/packages/database/migrations ./packages/database/migrations
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=4s --start-period=20s --retries=3 \
