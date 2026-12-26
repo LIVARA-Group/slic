@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
@@ -16,6 +17,18 @@ import { PasskeyService } from './passkey/passkey.service.js';
 import { CurrentAuth } from './session/session.decorator.js';
 import { SessionGuard } from './session/session.guard.js';
 import type { AuthenticatedRequest } from './session/session.types.js';
+
+function getClientIp(request: Request): string | undefined {
+  const value = request.headers['x-real-ip'];
+
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+
+  const ip = value.trim();
+
+  return isIP(ip) !== 0 ? ip : undefined;
+}
 
 @Controller('auth')
 export class AuthController {
@@ -57,7 +70,7 @@ export class AuthController {
   ): Promise<SuccessResponse> {
     const { token } = await this.passkeyService.verifyRegistration(body.flowId, body.response, {
       userAgent: request.headers['user-agent'],
-      ipAddress: request.ip,
+      ipAddress: getClientIp(request),
     });
 
     this.setSessionCookie(response, token);
@@ -82,7 +95,7 @@ export class AuthController {
   ): Promise<SuccessResponse> {
     const { token } = await this.passkeyService.verifyAuthentication(body.flowId, body.response, {
       userAgent: request.headers['user-agent'],
-      ipAddress: request.ip,
+      ipAddress: getClientIp(request),
     });
 
     this.setSessionCookie(response, token);
