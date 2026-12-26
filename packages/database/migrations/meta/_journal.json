@@ -43,6 +43,13 @@
       "when": 1798204390812,
       "tag": "0005_smart_albert_cleary",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798244724797,
+      "tag": "0006_add_account_profile_columns",
+      "breakpoints": true
     }
   ]
 }
