@@ -16,8 +16,7 @@ COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
 COPY packages/database/package.json packages/database/
 COPY packages/storage/package.json packages/storage/
-RUN --mount=type=cache,id=cache-pnpm-store,target=/pnpm-store \
-    pnpm install --frozen-lockfile --store-dir /pnpm-store --filter @repo/api...
+RUN pnpm install --frozen-lockfile --filter @repo/api...
 
 # --- compile and produce a minimal production tree
 FROM deps AS build
