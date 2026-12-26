@@ -13,6 +13,17 @@ cd "$(dirname "$0")"
 [ -f .env ] || { echo "ERROR: $(pwd)/.env is missing (see infra/scripts/bootstrap-server.sh)" >&2; exit 1; }
 set -a; . ./.env; set +a
 : "${DOMAIN:?DOMAIN must be set in .env}"
+: "${ACME_EMAIL:?ACME_EMAIL must be set in .env}"
+: "${RESEND_API_KEY:?RESEND_API_KEY must be set in .env}"
+: "${MAIL_FROM:?MAIL_FROM must be set in .env}"
+: "${RECOVERY_PHRASE_SECRET:?RECOVERY_PHRASE_SECRET must be set in .env}"
+: "${WEBAUTHN_RP_ID:?WEBAUTHN_RP_ID must be set in .env}"
+: "${WEBAUTHN_ORIGIN:?WEBAUTHN_ORIGIN must be set in .env}"
+: "${STORAGE_PUBLIC_URL:?STORAGE_PUBLIC_URL must be set in .env}"
+: "${S3_BUCKET:?S3_BUCKET must be set in .env}"
+: "${S3_ENDPOINT:?S3_ENDPOINT must be set in .env}"
+: "${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID must be set in .env}"
+: "${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY must be set in .env}"
 
 registry="${IMAGE_PREFIX%%/*}"
 docker login "$registry" -u "$REGISTRY_USER" --password-stdin

@@ -1,14 +1,26 @@
-import type { QueryClient } from '@tanstack/react-query';
-import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router';
+import { ToastProvider } from '@heroui/react';
+import { type QueryClient } from '@tanstack/react-query';
+import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
+import { ThemeProvider } from 'next-themes';
 import { lazy, Suspense } from 'react';
+import { ErrorComponent } from '@/router/error';
+import { Header } from '@/shared/components/Header';
+import { NotFoundComponent } from '@/shared/components/NotFoundComponent';
+import { ServerStatusBanner } from '@/shared/components/ServerStatusBanner';
+import { AuthProvider } from '@/shared/providers/AuthProvider';
+import { ReauthenticationProvider } from '@/shared/providers/ReauthenticationProvider';
 
-// Devtools are only bundled in development.
+export interface RouterContext {
+  queryClient: QueryClient;
+}
+
 const Devtools = import.meta.env.DEV
   ? lazy(async () => {
       const [{ TanStackRouterDevtools }, { ReactQueryDevtools }] = await Promise.all([
         import('@tanstack/react-router-devtools'),
         import('@tanstack/react-query-devtools'),
       ]);
+
       return {
         default: () => (
           <>
@@ -20,39 +32,39 @@ const Devtools = import.meta.env.DEV
     })
   : () => null;
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
-  notFoundComponent: () => (
-    <main id="main">
-      <h1>Page not found</h1>
-      <p>
-        That address does not exist. <Link to="/">Go to the start page</Link>.
-      </p>
-    </main>
-  ),
+  errorComponent: ErrorComponent,
+  notFoundComponent: NotFoundComponent,
 });
 
 function RootLayout() {
   return (
-    <>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <header className="site-header">
-        <Link to="/" className="brand" aria-label="SLIC home">
-          SLIC
-        </Link>
-        <nav className="site-nav" aria-label="Main">
-          <Link to="/" activeOptions={{ exact: true }}>
-            Start
-          </Link>
-          <Link to="/status">API status</Link>
-        </nav>
-      </header>
-      <Outlet />
-      <Suspense fallback={null}>
-        <Devtools />
-      </Suspense>
-    </>
+    <ThemeProvider
+      attribute={['class', 'data-theme']}
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <AuthProvider>
+        <ReauthenticationProvider>
+          <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+            <ServerStatusBanner />
+
+            <Header />
+
+            <main className="flex min-h-0 flex-1 flex-col">
+              <Outlet />
+            </main>
+
+            <ToastProvider placement="top" />
+
+            <Suspense fallback={null}>
+              <Devtools />
+            </Suspense>
+          </div>
+        </ReauthenticationProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

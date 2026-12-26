@@ -11,17 +11,17 @@ interface DatabaseConnection {
 
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnApplicationShutdown {
-  readonly database: Database;
-
   constructor(
     @Inject(DATABASE)
     private readonly connection: DatabaseConnection,
-  ) {
-    this.database = connection.db;
+  ) {}
+
+  get database(): Database {
+    return this.connection.db;
   }
 
   async onModuleInit(): Promise<void> {
-    await this.database.execute(sql`SELECT 1`);
+    await this.connection.db.execute(sql`SELECT 1`);
   }
 
   async onApplicationShutdown(): Promise<void> {

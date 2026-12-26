@@ -1,15 +1,61 @@
 import { z } from 'zod';
 
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  LOG_LEVEL: z.enum(['verbose', 'debug', 'log', 'warn', 'error', 'fatal']).default('log'),
-  /** Comma-separated list of allowed browser origins. Empty = same-origin only (no CORS). */
-  CORS_ORIGIN: z.string().default(''),
-  /** Injected at image build time (git sha / tag). */
-  APP_VERSION: z.string().default('dev'),
-  DATABASE_URL: z.string().optional(),
-});
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    LOG_LEVEL: z.enum(['verbose', 'debug', 'log', 'warn', 'error', 'fatal']).default('log'),
+    /** Comma-separated list of allowed browser origins. Empty = same-origin only (no CORS). */
+    CORS_ORIGIN: z.string().default(''),
+    /** Injected at image build time (git sha / tag). */
+    APP_VERSION: z.string().default('dev'),
+
+    DATABASE_URL: z.string().optional(),
+
+    WEBAUTHN_RP_ID: z.string().default('localhost'),
+    WEBAUTHN_ORIGIN: z.string().default('http://localhost:5173'),
+
+    STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+    STORAGE_LOCAL_ROOT: z.string().min(1).default('./var/storage'),
+    STORAGE_PUBLIC_URL: z.url().default('http://localhost:3000/media'),
+    S3_REGION: z.string().min(1).default('us-east-1'),
+    S3_ENDPOINT: z.url().optional(),
+    S3_BUCKET: z.string().min(1).optional(),
+    S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+    S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    S3_FORCE_PATH_STYLE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+
+    RESEND_API_KEY: z.string().min(1),
+    MAIL_FROM: z.string().min(1),
+
+    RECOVERY_PHRASE_SECRET: z
+      .string()
+      .regex(/^[0-9a-fA-F]{64}$/, 'Must be a 32-byte hexadecimal secret'),
+  })
+  .superRefine((env, context) => {
+    if (env.NODE_ENV === 'production' && env.STORAGE_DRIVER !== 's3') {
+      context.addIssue({
+        code: 'custom',
+        path: ['STORAGE_DRIVER'],
+        message: 'Production must use durable S3-compatible object storage',
+      });
+    }
+
+    if (env.STORAGE_DRIVER === 's3') {
+      for (const key of ['S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const) {
+        if (!env[key]) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when STORAGE_DRIVER=s3`,
+          });
+        }
+      }
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

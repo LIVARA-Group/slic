@@ -12,3 +12,8 @@ coverage
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+*.mmdb
+
+# Local uploaded objects (adjust if STORAGE_LOCAL_ROOT points elsewhere)
+apps/api/var/storage/
+var/storage/
