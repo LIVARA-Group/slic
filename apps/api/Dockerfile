@@ -1,6 +1,5 @@
 # syntax=docker/dockerfile:1.7
 # Build context: repository root
-# docker build -f apps/api/Dockerfile .
 
 ARG NODE_VERSION=22
 ARG PNPM_VERSION=12.21.0
@@ -58,8 +57,9 @@ RUN npm install -g pnpm@${PNPM_VERSION}
 
 WORKDIR /app
 
-# GeoIP database directory
-RUN mkdir -p /app/data && chown node:node /app/data
+# Prepare writable application data directories
+RUN mkdir -p /app/data /app/var \
+    && chown -R node:node /app/data /app/var
 
 # API production files
 COPY --from=build --chown=node:node /out/package.json ./
