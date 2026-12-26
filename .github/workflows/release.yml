@@ -57,9 +57,42 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
+  image-scan:
+    name: Trivy image scan (${{ matrix.app }})
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ api, web ]
+    steps:
+      - name: Compute image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.app }}:${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: Authenticate to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Pull image
+        run: docker pull "$IMAGE"
+
+      - name: Scan image for vulnerabilities and secrets
+        run: >-
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v "$HOME/.docker:/root/.docker:ro"
+          aquasec/trivy:0.76.2
+          image --scanners vuln,secret --severity HIGH,CRITICAL
+          --ignore-unfixed --exit-code 1 "$IMAGE"
+
   deploy:
     name: deploy
-    needs: images
+    needs: image-scan
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Configure required reviewers / secrets on this GitHub Environment.
