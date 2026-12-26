@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 import { api } from './api';
 import { ApiError } from './api-error';
 

@@ -12,19 +12,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>SLIC — Engineering Foundation</title>
 
-    <script>
-      (() => {
-        try {
-          const stored = localStorage.getItem('theme');
-          const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
-          const dark = stored === 'dark' || ((!stored || stored === 'system') && prefersDark);
-
-          if (dark) document.documentElement.classList.add('dark');
-        } catch {
-          // localStorage might be unavailable, in which case the light theme remains
-        }
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
