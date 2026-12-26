@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: $/.github/workflows/ci.yml
+    uses: ./.github/workflows/ci.yml
 
   images:
     name: image (${{ matrix.app }})
