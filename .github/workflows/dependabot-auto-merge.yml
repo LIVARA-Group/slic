@@ -2,6 +2,7 @@ name: Dependabot auto-merge
 
 on:
   pull_request_target:
+    # zizmor: ignore[dangerous-triggers] Dependabot-only workflow; no checkout or execution of PR code.
     types: [ opened, synchronize, reopened, ready_for_review ]
 
 permissions: {}
