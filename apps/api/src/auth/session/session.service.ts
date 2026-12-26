@@ -71,8 +71,7 @@ export class SessionService {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
 
-    const ipAddress =
-      process.env.NODE_ENV === 'production' ? (metadata.ipAddress ?? null) : '64.249.49.106';
+    const ipAddress = metadata.ipAddress ?? null;
 
     const [session] = await this.database
       .insert(sessions)
