@@ -59,13 +59,9 @@
         "account_recovery_phrases_account_id_accounts_id_fk": {
           "name": "account_recovery_phrases_account_id_accounts_id_fk",
           "tableFrom": "account_recovery_phrases",
-          "columnsFrom": [
-            "account_id"
-          ],
+          "columnsFrom": ["account_id"],
           "tableTo": "accounts",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -74,9 +70,7 @@
       "uniqueConstraints": {
         "account_recovery_phrases_account_id_unique": {
           "name": "account_recovery_phrases_account_id_unique",
-          "columns": [
-            "account_id"
-          ],
+          "columns": ["account_id"],
           "nullsNotDistinct": false
         }
       },
@@ -152,16 +146,12 @@
       "uniqueConstraints": {
         "accounts_username_unique": {
           "name": "accounts_username_unique",
-          "columns": [
-            "username"
-          ],
+          "columns": ["username"],
           "nullsNotDistinct": false
         },
         "accounts_email_unique": {
           "name": "accounts_email_unique",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "nullsNotDistinct": false
         }
       },
@@ -273,26 +263,18 @@
         "auth_challenges_account_id_accounts_id_fk": {
           "name": "auth_challenges_account_id_accounts_id_fk",
           "tableFrom": "auth_challenges",
-          "columnsFrom": [
-            "account_id"
-          ],
+          "columnsFrom": ["account_id"],
           "tableTo": "accounts",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "auth_challenges_session_id_sessions_id_fk": {
           "name": "auth_challenges_session_id_sessions_id_fk",
           "tableFrom": "auth_challenges",
-          "columnsFrom": [
-            "session_id"
-          ],
+          "columnsFrom": ["session_id"],
           "tableTo": "sessions",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -301,16 +283,12 @@
       "uniqueConstraints": {
         "auth_challenges_flow_id_unique": {
           "name": "auth_challenges_flow_id_unique",
-          "columns": [
-            "flow_id"
-          ],
+          "columns": ["flow_id"],
           "nullsNotDistinct": false
         },
         "auth_challenges_challenge_unique": {
           "name": "auth_challenges_challenge_unique",
-          "columns": [
-            "challenge"
-          ],
+          "columns": ["challenge"],
           "nullsNotDistinct": false
         }
       },
@@ -388,13 +366,9 @@
         "email_verifications_account_id_accounts_id_fk": {
           "name": "email_verifications_account_id_accounts_id_fk",
           "tableFrom": "email_verifications",
-          "columnsFrom": [
-            "account_id"
-          ],
+          "columnsFrom": ["account_id"],
           "tableTo": "accounts",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -403,9 +377,7 @@
       "uniqueConstraints": {
         "email_verifications_token_hash_unique": {
           "name": "email_verifications_token_hash_unique",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "nullsNotDistinct": false
         }
       },
@@ -522,13 +494,9 @@
         "passkeys_account_id_accounts_id_fk": {
           "name": "passkeys_account_id_accounts_id_fk",
           "tableFrom": "passkeys",
-          "columnsFrom": [
-            "account_id"
-          ],
+          "columnsFrom": ["account_id"],
           "tableTo": "accounts",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -537,9 +505,7 @@
       "uniqueConstraints": {
         "passkeys_credential_id_unique": {
           "name": "passkeys_credential_id_unique",
-          "columns": [
-            "credential_id"
-          ],
+          "columns": ["credential_id"],
           "nullsNotDistinct": false
         }
       },
@@ -630,16 +596,12 @@
       "uniqueConstraints": {
         "registration_flows_flow_id_unique": {
           "name": "registration_flows_flow_id_unique",
-          "columns": [
-            "flow_id"
-          ],
+          "columns": ["flow_id"],
           "nullsNotDistinct": false
         },
         "registration_flows_user_id_unique": {
           "name": "registration_flows_user_id_unique",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "nullsNotDistinct": false
         }
       },
@@ -770,26 +732,18 @@
         "sessions_account_id_accounts_id_fk": {
           "name": "sessions_account_id_accounts_id_fk",
           "tableFrom": "sessions",
-          "columnsFrom": [
-            "account_id"
-          ],
+          "columnsFrom": ["account_id"],
           "tableTo": "accounts",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "sessions_passkey_id_passkeys_id_fk": {
           "name": "sessions_passkey_id_passkeys_id_fk",
           "tableFrom": "sessions",
-          "columnsFrom": [
-            "passkey_id"
-          ],
+          "columnsFrom": ["passkey_id"],
           "tableTo": "passkeys",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -798,9 +752,7 @@
       "uniqueConstraints": {
         "sessions_token_hash_unique": {
           "name": "sessions_token_hash_unique",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "nullsNotDistinct": false
         }
       },
@@ -813,20 +765,12 @@
     "public.auth_challenge_purpose": {
       "name": "auth_challenge_purpose",
       "schema": "public",
-      "values": [
-        "registration",
-        "authentication",
-        "reauthentication",
-        "passkey-registration"
-      ]
+      "values": ["registration", "authentication", "reauthentication", "passkey-registration"]
     },
     "public.session_type": {
       "name": "session_type",
       "schema": "public",
-      "values": [
-        "authenticated",
-        "recovery"
-      ]
+      "values": ["authenticated", "recovery"]
     }
   },
   "schemas": {},
