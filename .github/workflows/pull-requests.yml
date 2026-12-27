@@ -36,6 +36,7 @@ jobs:
 
   draft-release-notes:
     name: Update release notes draft
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     permissions:
       contents: write

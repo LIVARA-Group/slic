@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   ci:
+    if: github.ref == 'refs/heads/production'
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7.7 does not support $/ syntax.
 
   images:
@@ -123,10 +124,18 @@ jobs:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
           APP_DIR: ${{ vars.DEPLOY_PATH || '/opt/app' }}
         run: |
+          if [[ ! "$APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ || "/$APP_DIR/" == *"/../"* ]]; then
+            echo 'DEPLOY_PATH must be a safe absolute path' >&2
+            exit 1
+          fi
+          if [[ ! "$TARGET" =~ ^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$ ]]; then
+            echo 'Invalid deploy target' >&2
+            exit 1
+          fi
           SSH="ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           $SSH "$TARGET" "mkdir -p '$APP_DIR/infra/caddy'"
           scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            docker-compose.prod.yml infra/scripts/deploy.sh infra/scripts/backup-postgres.sh \
+            docker-compose.prod.yml infra/scripts/deploy.sh infra/scripts/backup-postgres.sh infra/scripts/ensure-runtime-db-role.sh \
             "$TARGET:$APP_DIR/"
           scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             infra/caddy/Caddyfile "$TARGET:$APP_DIR/infra/caddy/Caddyfile"
@@ -137,11 +146,19 @@ jobs:
           APP_DIR: ${{ vars.DEPLOY_PATH || '/opt/app' }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [[ ! "$APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ || "/$APP_DIR/" == *"/../"* ]]; then
+            echo 'DEPLOY_PATH must be a safe absolute path' >&2
+            exit 1
+          fi
+          if [[ ! "$TARGET" =~ ^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$ ]]; then
+            echo 'Invalid deploy target' >&2
+            exit 1
+          fi
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           # The registry token goes through stdin, never through the command line.
           printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes "$TARGET" \
-            "cd '$APP_DIR' && chmod +x deploy.sh backup-postgres.sh && ./deploy.sh '${GITHUB_SHA}' '${IMAGE_PREFIX}' '${GITHUB_ACTOR}'"
+            "cd '$APP_DIR' && chmod +x deploy.sh backup-postgres.sh ensure-runtime-db-role.sh && ./deploy.sh '${GITHUB_SHA}' '${IMAGE_PREFIX}' '${GITHUB_ACTOR}'"
 
       - name: Remove SSH material
         if: always()

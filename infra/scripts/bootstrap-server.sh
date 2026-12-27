@@ -90,6 +90,8 @@ ACME_EMAIL=${ACME_EMAIL}
 POSTGRES_USER=app
 POSTGRES_PASSWORD=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
 POSTGRES_DB=app
+APP_DB_USER=slic_runtime
+APP_DB_PASSWORD=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
 
 LOG_LEVEL=log
 
@@ -115,7 +117,16 @@ ENV
 
   echo "Created $APP_DIR/.env"
 else
-  echo "Existing $APP_DIR/.env found; leaving it unchanged."
+  # Add only the new runtime credential keys; preserve every existing value.
+  if ! grep -q '^APP_DB_USER=' "$APP_DIR/.env"; then
+    printf '\nAPP_DB_USER=slic_runtime\n' >> "$APP_DIR/.env"
+  fi
+  if ! grep -q '^APP_DB_PASSWORD=' "$APP_DIR/.env"; then
+    printf 'APP_DB_PASSWORD=%s\n' "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')" >> "$APP_DIR/.env"
+  fi
+  chmod 600 "$APP_DIR/.env"
+  chown "$DEPLOY_USER:$DEPLOY_USER" "$APP_DIR/.env"
+  echo "Existing $APP_DIR/.env preserved; missing runtime DB credentials were added."
 fi
 
 # Configure firewall.

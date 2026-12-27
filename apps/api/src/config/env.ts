@@ -13,7 +13,7 @@ export const envSchema = z
     DATABASE_URL: z.string().optional(),
 
     WEBAUTHN_RP_ID: z.string().default('localhost'),
-    WEBAUTHN_ORIGIN: z.string().default('http://localhost:5173'),
+    WEBAUTHN_ORIGIN: z.url().default('http://localhost:5173'),
 
     STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
     STORAGE_LOCAL_ROOT: z.string().min(1).default('./var/storage'),
@@ -36,6 +36,35 @@ export const envSchema = z
       .regex(/^[0-9a-fA-F]{64}$/, 'Must be a 32-byte hexadecimal secret'),
   })
   .superRefine((env, context) => {
+    if (env.NODE_ENV === 'production') {
+      const httpsUrls = [
+        ['WEBAUTHN_ORIGIN', env.WEBAUTHN_ORIGIN],
+        ['STORAGE_PUBLIC_URL', env.STORAGE_PUBLIC_URL],
+        ...(env.S3_ENDPOINT ? [['S3_ENDPOINT', env.S3_ENDPOINT] as const] : []),
+      ] as const;
+
+      for (const [key, value] of httpsUrls) {
+        if (!value.startsWith('https://')) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'Production URLs must use HTTPS',
+          });
+        }
+      }
+
+      const origins = env.CORS_ORIGIN.split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean);
+      if (origins.some((origin) => !origin.startsWith('https://'))) {
+        context.addIssue({
+          code: 'custom',
+          path: ['CORS_ORIGIN'],
+          message: 'Production CORS origins must use HTTPS',
+        });
+      }
+    }
+
     if (env.NODE_ENV === 'production' && env.STORAGE_DRIVER !== 's3') {
       context.addIssue({
         code: 'custom',

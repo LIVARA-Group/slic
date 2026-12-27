@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   rollback:
+    if: github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -49,11 +50,19 @@ jobs:
           APP_DIR: ${{ vars.DEPLOY_PATH || '/opt/app' }}
         run: |
           set -euo pipefail
+          if [[ ! "$APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ || "/$APP_DIR/" == *"/../"* ]]; then
+            echo 'DEPLOY_PATH must be a safe absolute path' >&2
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ || ! "$DEPLOY_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo 'Invalid deploy target' >&2
+            exit 1
+          fi
           target="${DEPLOY_USER}@${DEPLOY_HOST}"
           ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$target" \
             "mkdir -p '$APP_DIR/infra/caddy'"
           scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            docker-compose.prod.yml infra/scripts/deploy.sh infra/scripts/backup-postgres.sh \
+            docker-compose.prod.yml infra/scripts/deploy.sh infra/scripts/backup-postgres.sh infra/scripts/ensure-runtime-db-role.sh \
             "$target:$APP_DIR/"
           scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             infra/caddy/Caddyfile "$target:$APP_DIR/infra/caddy/Caddyfile"
@@ -67,11 +76,19 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          if [[ ! "$APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ || "/$APP_DIR/" == *"/../"* ]]; then
+            echo 'DEPLOY_PATH must be a safe absolute path' >&2
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ || ! "$DEPLOY_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo 'Invalid deploy target' >&2
+            exit 1
+          fi
           target="${DEPLOY_USER}@${DEPLOY_HOST}"
           image_prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
           printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes "$target" \
-            "cd '$APP_DIR' && chmod +x deploy.sh backup-postgres.sh && ./deploy.sh '$IMAGE_TAG' '$image_prefix' '${GITHUB_ACTOR}'"
+            "cd '$APP_DIR' && chmod +x deploy.sh backup-postgres.sh ensure-runtime-db-role.sh && ./deploy.sh '$IMAGE_TAG' '$image_prefix' '${GITHUB_ACTOR}'"
 
       - name: Remove SSH material
         if: always()

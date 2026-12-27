@@ -12,7 +12,10 @@ export class ProfileService {
   ) {}
 
   async update(accountId: Account['id'], body: UpdateProfileRequest): Promise<SuccessResponse> {
-    await this.database.update(accounts).set(body).where(eq(accounts.id, accountId));
+    await this.database
+      .update(accounts)
+      .set({ username: body.username, displayName: body.displayName, bio: body.bio })
+      .where(eq(accounts.id, accountId));
     return { success: true };
   }
 
@@ -20,7 +23,7 @@ export class ProfileService {
     await this.database
       .update(accounts)
       .set({
-        ...body,
+        email: body.email,
         emailVerified: false,
       })
       .where(eq(accounts.id, accountId));

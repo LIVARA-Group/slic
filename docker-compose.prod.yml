@@ -1,6 +1,6 @@
 # Production stack. Deployed by .github/workflows/release.yml through infra/scripts/deploy.sh.
 # Required env (kept in /opt/app/.env on the server): DOMAIN, ACME_EMAIL, POSTGRES_USER,
-# POSTGRES_PASSWORD, POSTGRES_DB, plus TAG and IMAGE_PREFIX (set by deploy.sh).
+# POSTGRES_PASSWORD, POSTGRES_DB, APP_DB_USER, APP_DB_PASSWORD, plus TAG and IMAGE_PREFIX.
 name: app
 x-hardening: &hardening
   restart: unless-stopped
@@ -48,7 +48,7 @@ services:
       APP_VERSION: ${TAG}
       LOG_LEVEL: ${LOG_LEVEL:-log}
 
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: postgres://${APP_DB_USER:?set APP_DB_USER}:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
 
       WEBAUTHN_RP_ID: ${DOMAIN:?set DOMAIN}
       WEBAUTHN_ORIGIN: https://${DOMAIN:?set DOMAIN}
@@ -69,6 +69,16 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     networks: [ edge, database ]
+
+  migrator:
+    image: ${IMAGE_PREFIX:?}/api:${TAG:?}
+    profiles: [ tools ]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [ database ]
 
   postgres:
     <<: *hardening

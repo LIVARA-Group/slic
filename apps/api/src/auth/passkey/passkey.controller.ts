@@ -10,12 +10,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Passkey } from '@repo/database';
-import type {
-  PasskeyAuthenticationRequest,
-  PasskeyRegistrationRequest,
-  PasskeyRegistrationResponse,
-  SuccessResponse,
+import {
+  type PasskeyAuthenticationRequest,
+  type PasskeyRegistrationRequest,
+  type PasskeyRegistrationResponse,
+  passkeyAuthenticationRequestSchema,
+  passkeyRegistrationRequestSchema,
+  type SuccessResponse,
 } from '@repo/shared';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { CurrentAuth } from '../session/session.decorator.js';
 import { SessionGuard } from '../session/session.guard.js';
 import type { AuthenticatedRequest } from '../session/session.types.js';
@@ -37,7 +40,8 @@ export class PasskeyController {
   @HttpCode(HttpStatus.CREATED)
   verifyReauthentication(
     @CurrentAuth() auth: AuthenticatedRequest['auth'],
-    @Body() body: PasskeyAuthenticationRequest,
+    @Body(new ZodValidationPipe(passkeyAuthenticationRequestSchema))
+    body: PasskeyAuthenticationRequest,
   ) {
     return this.passkeyService.verifyReauthentication(
       auth.session.accountId,
@@ -61,7 +65,7 @@ export class PasskeyController {
   @HttpCode(HttpStatus.OK)
   verifyPasskeyRegistration(
     @CurrentAuth() auth: AuthenticatedRequest['auth'],
-    @Body() body: PasskeyRegistrationRequest,
+    @Body(new ZodValidationPipe(passkeyRegistrationRequestSchema)) body: PasskeyRegistrationRequest,
   ): Promise<SuccessResponse> {
     return this.passkeyService.verifyPasskeyRegistration(
       auth.session.accountId,

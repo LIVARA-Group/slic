@@ -1,5 +1,8 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { HealthCheck, HealthCheckService, MemoryHealthIndicator } from '@nestjs/terminus';
+import { type Database } from '@repo/database';
+import { sql } from 'drizzle-orm';
+import { DRIZZLE } from '../database/database.constants.js';
 
 @Controller('health')
 export class HealthController {
@@ -8,6 +11,8 @@ export class HealthController {
     private readonly health: HealthCheckService,
     @Inject(MemoryHealthIndicator)
     private readonly memory: MemoryHealthIndicator,
+    @Inject(DRIZZLE)
+    private readonly database: Database,
   ) {}
 
   /** Liveness: the process is up and the event loop answers. No dependencies checked. */
@@ -21,6 +26,12 @@ export class HealthController {
   @Get('ready')
   @HealthCheck()
   ready() {
-    return this.health.check([() => this.memory.checkHeap('memory_heap', 512 * 1024 * 1024)]);
+    return this.health.check([
+      () => this.memory.checkHeap('memory_heap', 512 * 1024 * 1024),
+      async () => {
+        await this.database.execute(sql`SELECT 1`);
+        return { database: { status: 'up' } };
+      },
+    ]);
   }
 }

@@ -1,17 +1,22 @@
 import { isIP } from 'node:net';
 import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type {
-  AuthWhoamiResponse,
-  PasskeyAuthenticationRequest,
-  PasskeyAuthenticationResponse,
-  PasskeyRegistrationRequest,
-  PasskeyRegistrationResponse,
-  SignInAccountRequest,
-  SignUpAccountRequest,
-  SuccessResponse,
+import {
+  type AuthWhoamiResponse,
+  type PasskeyAuthenticationRequest,
+  type PasskeyAuthenticationResponse,
+  type PasskeyRegistrationRequest,
+  type PasskeyRegistrationResponse,
+  passkeyAuthenticationRequestSchema,
+  passkeyRegistrationRequestSchema,
+  type SignInAccountApiRequest,
+  type SignUpAccountRequest,
+  type SuccessResponse,
+  signInAccountApiRequestSchema,
+  signUpAccountRequestSchema,
 } from '@repo/shared';
 import type { Request, Response } from 'express';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 import { AccountService } from './account/account.service.js';
 import { PasskeyService } from './passkey/passkey.service.js';
 import { CurrentAuth } from './session/session.decorator.js';
@@ -58,13 +63,15 @@ export class AuthController {
   }
 
   @Post('sign-up')
-  signUp(@Body() body: SignUpAccountRequest): Promise<PasskeyRegistrationResponse> {
+  signUp(
+    @Body(new ZodValidationPipe(signUpAccountRequestSchema)) body: SignUpAccountRequest,
+  ): Promise<PasskeyRegistrationResponse> {
     return this.accountService.create(body);
   }
 
   @Post('sign-up/verify')
   async verifyRegistration(
-    @Body() body: PasskeyRegistrationRequest,
+    @Body(new ZodValidationPipe(passkeyRegistrationRequestSchema)) body: PasskeyRegistrationRequest,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SuccessResponse> {
@@ -79,7 +86,9 @@ export class AuthController {
   }
 
   @Post('sign-in')
-  signIn(@Body() body: SignInAccountRequest): Promise<PasskeyAuthenticationResponse> {
+  signIn(
+    @Body(new ZodValidationPipe(signInAccountApiRequestSchema)) body: SignInAccountApiRequest,
+  ): Promise<PasskeyAuthenticationResponse> {
     if (!body.username?.trim()) {
       return this.passkeyService.createDiscoverableAuthentication();
     }
@@ -89,7 +98,8 @@ export class AuthController {
 
   @Post('sign-in/verify')
   async verifyAuthentication(
-    @Body() body: PasskeyAuthenticationRequest,
+    @Body(new ZodValidationPipe(passkeyAuthenticationRequestSchema))
+    body: PasskeyAuthenticationRequest,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SuccessResponse> {

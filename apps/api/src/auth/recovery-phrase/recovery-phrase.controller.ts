@@ -1,6 +1,19 @@
-import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import type { RecoveryPhrase } from '@repo/database';
-import type { ConfirmRecoveryPhraseRequest } from '@repo/shared';
+import {
+  type ConfirmRecoveryPhraseRequest,
+  confirmRecoveryPhraseRequestSchema,
+} from '@repo/shared';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { RecentAuthenticationGuard } from '../passkey/passkey.guard.js';
 import { CurrentAuth } from '../session/session.decorator.js';
 import { SessionGuard } from '../session/session.guard.js';
@@ -21,7 +34,7 @@ export class RecoveryPhraseController {
   @UseGuards(RecentAuthenticationGuard)
   delete(
     @CurrentAuth() auth: AuthenticatedRequest['auth'],
-    @Param('phraseId') phraseId: RecoveryPhrase['id'],
+    @Param('phraseId', new ParseUUIDPipe({ version: '7' })) phraseId: RecoveryPhrase['id'],
   ) {
     return this.recoveryPhraseService.delete(auth.session.accountId, phraseId);
   }
@@ -36,7 +49,8 @@ export class RecoveryPhraseController {
   @UseGuards(RecentAuthenticationGuard)
   confirm(
     @CurrentAuth() auth: AuthenticatedRequest['auth'],
-    @Body() body: ConfirmRecoveryPhraseRequest,
+    @Body(new ZodValidationPipe(confirmRecoveryPhraseRequestSchema))
+    body: ConfirmRecoveryPhraseRequest,
   ) {
     return this.recoveryPhraseService.confirm(auth.session.accountId, body.phrase);
   }

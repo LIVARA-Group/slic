@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   cleanup:
+    if: github.ref == 'refs/heads/production'
     name: Retain recent ${{ matrix.image }} versions
     runs-on: ubuntu-latest
     strategy:

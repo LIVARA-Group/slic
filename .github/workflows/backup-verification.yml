@@ -10,9 +10,14 @@ permissions:
 
 jobs:
   restore-test:
+    if: github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Prepare pinned SSH access
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -23,7 +28,7 @@ jobs:
           chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      - name: Download latest production backup
+      - name: Restore latest backup in an isolated container on the production host
         env:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -32,37 +37,17 @@ jobs:
           set -euo pipefail
           : "${DEPLOY_USER:?Configure DEPLOY_USER}"
           : "${DEPLOY_HOST:?Configure DEPLOY_HOST}"
+          if [[ ! "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ || ! "$DEPLOY_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo 'Invalid deploy target' >&2
+            exit 1
+          fi
+          if [[ ! "$APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ || "/$APP_DIR/" == *"/../"* ]]; then
+            echo 'DEPLOY_PATH must be a safe absolute path' >&2
+            exit 1
+          fi
           target="${DEPLOY_USER}@${DEPLOY_HOST}"
-          backup_path=$(ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$target" \
-            "cd '$APP_DIR' && find backups -maxdepth 1 -type f -name '*.sql.gz' -printf '%T@ %p\\n' | sort -nr | cut -d' ' -f2- | sed -n '1p'")
-          case "$backup_path" in
-            backups/*.sql.gz) ;;
-            *) echo 'No valid backup path returned by server' >&2; exit 1 ;;
-          esac
-          scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "$target:$APP_DIR/$backup_path" latest.sql.gz
-          gzip -t latest.sql.gz
-
-      - name: Restore backup into disposable PostgreSQL
-        run: |
-          set -euo pipefail
-          docker run --detach --rm --name backup-restore-test \
-            -e POSTGRES_PASSWORD=restore-only \
-            -e POSTGRES_DB=restore_test \
-            postgres:17-alpine
-          trap 'docker rm --force backup-restore-test >/dev/null 2>&1 || true; rm -f latest.sql.gz' EXIT
-          for attempt in $(seq 1 30); do
-            if docker exec backup-restore-test pg_isready -U postgres -d restore_test; then
-              break
-            fi
-            echo "Waiting for disposable PostgreSQL (attempt $attempt/30)"
-            sleep 2
-          done
-          docker exec backup-restore-test pg_isready -U postgres -d restore_test
-          gzip -dc latest.sql.gz | docker exec --interactive backup-restore-test \
-            psql -v ON_ERROR_STOP=1 -U postgres -d restore_test
-          docker exec backup-restore-test psql -v ON_ERROR_STOP=1 -U postgres -d restore_test \
-            --tuples-only --command='SELECT current_database()'
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$target" \
+            "cd '$APP_DIR' && bash -s" < infra/scripts/verify-backup.sh
 
       - name: Remove SSH material
         if: always()

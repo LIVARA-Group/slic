@@ -12,3 +12,10 @@ export const signInAccountRequestSchema = z.object({
 });
 
 export type SignInAccountRequest = z.infer<typeof signInAccountRequestSchema>;
+
+/** API also accepts an omitted username to start discoverable passkey authentication. */
+export const signInAccountApiRequestSchema = z.object({
+  username: z.string().trim().optional(),
+});
+
+export type SignInAccountApiRequest = z.infer<typeof signInAccountApiRequestSchema>;

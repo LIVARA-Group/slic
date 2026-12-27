@@ -33,7 +33,7 @@ export default defineConfig({
       },
     },
   },
-  build: { assetsInlineLimit: 0, sourcemap: true, target: 'es2023' },
+  build: { assetsInlineLimit: 0, sourcemap: false, target: 'es2023' },
   test: {
     environment: 'jsdom',
     globals: true,
