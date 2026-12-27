@@ -45,6 +45,7 @@ describe('validateEnv', () => {
     const env = validateEnv({
       ...validEnv,
       NODE_ENV: 'production',
+      WEBAUTHN_ORIGIN: 'https://slic.example.test',
       STORAGE_DRIVER: 's3',
       STORAGE_PUBLIC_URL: 'https://cdn.example.test',
       S3_REGION: 'auto',
