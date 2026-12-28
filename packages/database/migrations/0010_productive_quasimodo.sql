@@ -1,0 +1,1 @@
+ALTER TABLE "account_recovery_phrases" ADD COLUMN "pending_phrase_hash" varchar(64);

@@ -83,7 +83,7 @@ export class EmailVerificationService {
 
     const verificationUrl = new URL(
       `/verify/${token}`,
-      this.config.getOrThrow<string>('CORS_ORIGIN'),
+      this.config.getOrThrow<string>('WEB_APP_URL'),
     );
 
     await this.emailService.sendVerificationEmail(account.email, verificationUrl.toString());

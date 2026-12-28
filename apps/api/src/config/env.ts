@@ -7,6 +7,7 @@ export const envSchema = z
     LOG_LEVEL: z.enum(['verbose', 'debug', 'log', 'warn', 'error', 'fatal']).default('log'),
     /** Comma-separated list of allowed browser origins. Empty = same-origin only (no CORS). */
     CORS_ORIGIN: z.string().default(''),
+    WEB_APP_URL: z.url().default('http://localhost:5173'),
     /** Injected at image build time (git sha / tag). */
     APP_VERSION: z.string().default('dev'),
 
@@ -39,6 +40,7 @@ export const envSchema = z
     if (env.NODE_ENV === 'production') {
       const httpsUrls = [
         ['WEBAUTHN_ORIGIN', env.WEBAUTHN_ORIGIN],
+        ['WEB_APP_URL', env.WEB_APP_URL],
         ['STORAGE_PUBLIC_URL', env.STORAGE_PUBLIC_URL],
         ...(env.S3_ENDPOINT ? [['S3_ENDPOINT', env.S3_ENDPOINT] as const] : []),
       ] as const;

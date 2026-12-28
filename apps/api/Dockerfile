@@ -24,6 +24,7 @@ COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
 COPY packages/database/package.json packages/database/
 COPY packages/storage/package.json packages/storage/
+COPY packages/test-kit/package.json packages/test-kit/
 
 RUN pnpm install --frozen-lockfile --filter @repo/api...
 
@@ -36,6 +37,7 @@ COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY packages/database packages/database
 COPY packages/storage packages/storage
+COPY packages/test-kit packages/test-kit
 COPY apps/api apps/api
 
 RUN pnpm exec turbo run build --filter=@repo/api... \

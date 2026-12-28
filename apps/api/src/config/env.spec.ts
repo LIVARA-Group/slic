@@ -14,6 +14,7 @@ describe('validateEnv', () => {
     expect(env.PORT).toBe(3000);
     expect(env.LOG_LEVEL).toBe('log');
     expect(env.CORS_ORIGIN).toBe('');
+    expect(env.WEB_APP_URL).toBe('http://localhost:5173');
     expect(env.APP_VERSION).toBe('dev');
     expect(env.WEBAUTHN_RP_ID).toBe('localhost');
     expect(env.WEBAUTHN_ORIGIN).toBe('http://localhost:5173');
@@ -46,6 +47,7 @@ describe('validateEnv', () => {
       ...validEnv,
       NODE_ENV: 'production',
       WEBAUTHN_ORIGIN: 'https://slic.example.test',
+      WEB_APP_URL: 'https://slic.example.test',
       STORAGE_DRIVER: 's3',
       STORAGE_PUBLIC_URL: 'https://cdn.example.test',
       S3_REGION: 'auto',

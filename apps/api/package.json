@@ -11,7 +11,7 @@
     "lint": "oxlint -c ../../.oxlintrc.json --type-aware src test",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "test:e2e": "pnpm --filter @repo/test-kit build && vitest run --config ./vitest.config.e2e.ts",
     "clean": "rm -rf dist coverage"
   },
   "dependencies": {
@@ -45,6 +45,7 @@
     "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^12.0.17",
     "@nestjs/testing": "^12.7.0",
+    "@repo/test-kit": "workspace:*",
     "@types/cookie-parser": "^1.4.10",
     "@types/escape-html": "^1.0.4",
     "@types/express": "^5.0.0",

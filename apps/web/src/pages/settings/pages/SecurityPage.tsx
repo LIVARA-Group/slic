@@ -7,7 +7,7 @@ import { useRecoveryPhrases } from '../hooks/useRecoveryPhrases';
 import { useSettingsUser } from '../hooks/useSettingsUser';
 import { Page } from '../ui/Page';
 import { Panel, Section } from '../ui/Section';
-import { SettingRow, SettingSwitch } from '../ui/SettingRow';
+import { SettingRow } from '../ui/SettingRow';
 
 export function SecurityPage() {
   const user = useSettingsUser();
@@ -104,34 +104,6 @@ export function SecurityPage() {
               </Link>
             </div>
           </SettingRow>
-        </Panel>
-      </Section>
-
-      {/* TODO(mock): the switches below aren't saved yet */}
-      <Section title="Sign-in preferences">
-        <Panel>
-          <SettingSwitch
-            defaultSelected
-            title="Confirm sensitive actions with a passkey"
-            description="Ask again before changing your email or removing a passkey."
-          />
-          <SettingSwitch
-            defaultSelected
-            title="Confirm new devices"
-            description="Require approval from a signed-in device when you sign in somewhere new."
-          />
-          <SettingSwitch
-            title="Sign out inactive devices"
-            description="End sessions that have been idle for 30 days."
-          />
-        </Panel>
-      </Section>
-
-      <Section title="Security alerts">
-        <Panel>
-          <SettingSwitch defaultSelected title="Unusual sign-in activity" />
-          <SettingSwitch defaultSelected title="Passkey added or removed" />
-          <SettingSwitch defaultSelected title="Recovery phrase changed" />
         </Panel>
       </Section>
     </Page>

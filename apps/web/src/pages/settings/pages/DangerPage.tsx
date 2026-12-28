@@ -1,41 +1,80 @@
+import { toast } from '@heroui/react';
+import { useNavigate } from '@tanstack/react-router';
+import { api } from '@/api/api';
+import { useAuth } from '@/shared/hooks/useAuth';
+import { useProtectedMutation } from '@/shared/hooks/useProtectedMutation';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { Page } from '../ui/Page';
 import { Panel, Section } from '../ui/Section';
 import { SettingRow } from '../ui/SettingRow';
 
-// TODO(mock): wire onConfirm to the real mutations
 export function DangerPage() {
+  const navigate = useNavigate();
+  const { refreshAuth } = useAuth();
+  const removeAccount = useProtectedMutation({
+    mutationFn: () => api.delete('/auth/settings/account'),
+    onSuccess: async () => {
+      await refreshAuth();
+      toast.success('Account deleted');
+      await navigate({ to: '/sign-in' });
+    },
+    onError: () =>
+      toast.danger('Account deletion failed', {
+        description: 'Reauthenticate with a passkey and try again.',
+      }),
+  });
+  const deactivateAccount = useProtectedMutation({
+    mutationFn: () => api.post('/auth/settings/account/deactivate'),
+    onSuccess: async () => {
+      await refreshAuth();
+      toast.success('Account deactivated', {
+        description: 'Sign in with a passkey to reactivate it.',
+      });
+      await navigate({ to: '/sign-in' });
+    },
+    onError: () =>
+      toast.danger('Account deactivation failed', {
+        description: 'Reauthenticate with a passkey and try again.',
+      }),
+  });
+
   return (
     <Page title="Danger zone" description="These actions affect your whole account.">
-      <Section title="Deactivate account">
+      <Section
+        title="Deactivate account"
+        description="Signs out every device. Signing in with a passkey reactivates your account."
+      >
         <Panel tone="danger">
           <SettingRow
             title="Deactivate your account"
-            description="Hides your profile and signs you out everywhere. You can come back by signing in again."
+            description="Your account stays stored but cannot be used until reactivated."
           >
             <ConfirmButton
               label="Deactivate"
               title="Deactivate your account?"
-              description="You’ll be signed out on every device. Sign in again to reactivate."
-              confirmLabel="Deactivate"
+              description="All active sessions will end. You can reactivate by signing in with a passkey."
+              confirmLabel="Deactivate account"
               variant="outline"
+              onConfirm={() => deactivateAccount.mutate()}
+              isPending={deactivateAccount.isPending}
             />
           </SettingRow>
         </Panel>
       </Section>
-
-      <Section title="Delete account">
+      <Section
+        title="Delete account"
+        description="Permanently removes your account and associated authentication data."
+      >
         <Panel tone="danger">
-          <SettingRow
-            title="Delete your account"
-            description="Permanently removes your account and data. This can’t be undone."
-          >
+          <SettingRow title="Delete your account" description="This cannot be undone.">
             <ConfirmButton
               label="Delete"
               title="Delete your account?"
-              description="Your account and all of its data will be permanently deleted. This can’t be undone."
+              description="This permanently deletes your profile, passkeys, sessions and recovery credentials. This cannot be undone."
               confirmLabel="Delete account"
               variant="danger"
+              onConfirm={() => removeAccount.mutate()}
+              isPending={removeAccount.isPending}
             />
           </SettingRow>
         </Panel>

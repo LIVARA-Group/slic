@@ -51,54 +51,61 @@ export class RecoveryPhraseService {
   async generate(accountId: Account['id']): Promise<ConfirmRecoveryPhraseRequest> {
     const phrase = generateMnemonic(wordlist, 128);
     const phraseHash = this.recoveryPhraseCrypto.hash(phrase);
+    await this.database.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(accountRecoveryPhrases)
+        .where(eq(accountRecoveryPhrases.accountId, accountId))
+        .limit(1)
+        .for('update');
+      const now = new Date();
 
-    const existing = await this.database.query.accountRecoveryPhrases.findFirst({
-      where: eq(accountRecoveryPhrases.accountId, accountId),
+      if (existing) {
+        await tx
+          .update(accountRecoveryPhrases)
+          .set(
+            existing.confirmedAt
+              ? { pendingPhraseHash: phraseHash, updatedAt: now }
+              : { phraseHash, pendingPhraseHash: null, createdAt: now, updatedAt: now },
+          )
+          .where(eq(accountRecoveryPhrases.id, existing.id));
+      } else {
+        await tx.insert(accountRecoveryPhrases).values({ accountId, phraseHash });
+      }
     });
-
-    if (existing?.confirmedAt) {
-      throw new ConflictException('Recovery phrase already configured');
-    }
-
-    if (existing) {
-      await this.database
-        .update(accountRecoveryPhrases)
-        .set({
-          phraseHash,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(accountRecoveryPhrases.accountId, accountId));
-    } else {
-      await this.database.insert(accountRecoveryPhrases).values({
-        accountId,
-        phraseHash,
-      });
-    }
 
     return { phrase };
   }
 
   async confirm(accountId: Account['id'], phrase: string): Promise<SuccessResponse> {
-    const recovery = await this.database.query.accountRecoveryPhrases.findFirst({
-      where: eq(accountRecoveryPhrases.accountId, accountId),
+    await this.database.transaction(async (tx) => {
+      const [recovery] = await tx
+        .select()
+        .from(accountRecoveryPhrases)
+        .where(eq(accountRecoveryPhrases.accountId, accountId))
+        .limit(1)
+        .for('update');
+
+      if (!recovery || recovery.usedAt) {
+        throw new NotFoundException('Recovery phrase not found');
+      }
+
+      const candidateHash = recovery.pendingPhraseHash ?? recovery.phraseHash;
+      if (!this.recoveryPhraseCrypto.verify(phrase, candidateHash)) {
+        throw new ConflictException('Recovery phrase does not match');
+      }
+
+      await tx
+        .update(accountRecoveryPhrases)
+        .set({
+          phraseHash: recovery.pendingPhraseHash ?? recovery.phraseHash,
+          pendingPhraseHash: null,
+          confirmedAt: new Date(),
+          usedAt: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(accountRecoveryPhrases.id, recovery.id));
     });
-
-    if (!recovery || recovery.confirmedAt || recovery.usedAt) {
-      throw new NotFoundException('Recovery phrase not found');
-    }
-
-    if (!this.recoveryPhraseCrypto.verify(phrase, recovery.phraseHash)) {
-      throw new ConflictException('Recovery phrase does not match');
-    }
-
-    await this.database
-      .update(accountRecoveryPhrases)
-      .set({
-        confirmedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(accountRecoveryPhrases.id, recovery.id));
 
     return { success: true };
   }
@@ -114,7 +121,7 @@ export class RecoveryPhraseService {
 
     if (
       !recovery?.confirmedAt ||
-      recovery?.usedAt ||
+      recovery.usedAt ||
       !recovery ||
       !this.recoveryPhraseCrypto.verify(phrase, recovery.phraseHash)
     ) {

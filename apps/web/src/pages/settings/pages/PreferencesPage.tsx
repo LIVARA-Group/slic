@@ -1,14 +1,8 @@
+import { useSettingsUser } from '../hooks/useSettingsUser';
+import { type LocalSettings, setLocalSetting, useLocalSettings } from '../lib/local-settings';
 import { Page } from '../ui/Page';
 import { Panel, Section } from '../ui/Section';
 import { NativeSelect, SettingRow } from '../ui/SettingRow';
-
-// TODO(mock): selections aren't saved or applied yet (formatDateTime still uses a fixed format).
-const LANGUAGES = [
-  { value: 'en', label: 'English' },
-  { value: 'uk', label: 'Українська' },
-  { value: 'pl', label: 'Polski' },
-  { value: 'de', label: 'Deutsch' },
-];
 
 const TIME_ZONES = [
   { value: 'auto', label: 'Automatic (device)' },
@@ -24,24 +18,34 @@ const DATE_FORMATS = [
   { value: 'iso', label: '2026-12-31' },
 ];
 
-export function PreferencesPage() {
-  return (
-    <Page title="Preferences" description="Language, time and date.">
-      <Section title="Language">
-        <Panel>
-          <SettingRow title="Interface language" description="Used for menus and messages.">
-            <NativeSelect label="Interface language" options={LANGUAGES} defaultValue="en" />
-          </SettingRow>
-        </Panel>
-      </Section>
+function isDateFormat(value: string): value is LocalSettings['dateFormat'] {
+  return value === 'dmy-dot' || value === 'mdy' || value === 'iso';
+}
 
+export function PreferencesPage() {
+  const user = useSettingsUser();
+  const settings = useLocalSettings(user.id);
+  return (
+    <Page title="Preferences" description="Time zone and date format for account activity.">
       <Section title="Date and time">
         <Panel>
-          <SettingRow title="Time zone" description="Used for session times and notifications.">
-            <NativeSelect label="Time zone" options={TIME_ZONES} defaultValue="auto" />
+          <SettingRow title="Time zone">
+            <NativeSelect
+              label="Time zone"
+              options={TIME_ZONES}
+              value={settings.timeZone}
+              onChange={(value) => setLocalSetting(user.id, 'timeZone', value)}
+            />
           </SettingRow>
           <SettingRow title="Date format">
-            <NativeSelect label="Date format" options={DATE_FORMATS} defaultValue="dmy-dot" />
+            <NativeSelect
+              label="Date format"
+              options={DATE_FORMATS}
+              value={settings.dateFormat}
+              onChange={(value) => {
+                if (isDateFormat(value)) setLocalSetting(user.id, 'dateFormat', value);
+              }}
+            />
           </SettingRow>
         </Panel>
       </Section>

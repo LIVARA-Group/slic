@@ -50,6 +50,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Apply database migrations
+        run: pnpm --filter @repo/database db:migrate
       - name: Build API and Web dependencies
         run: pnpm exec turbo run build --filter=@repo/api... --filter=@repo/web...
       - name: Install Chromium and system dependencies

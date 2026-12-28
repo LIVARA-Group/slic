@@ -506,6 +506,11 @@ export class PasskeyService {
         })
         .where(eq(authChallenges.id, challenge.id));
 
+      await tx
+        .update(accounts)
+        .set({ deactivatedAt: null })
+        .where(eq(accounts.id, credential.accountId));
+
       return {
         accountId: credential.accountId,
         passkeyId: credential.id,

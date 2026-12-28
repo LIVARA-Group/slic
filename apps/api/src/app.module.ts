@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { Module } from '@nestjs/common';
+import { type MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
+import { BrowserRequestMiddleware } from './common/security/browser-request.middleware.js';
+import { RateLimitMiddleware } from './common/security/rate-limit.middleware.js';
 import { validateEnv } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -27,4 +29,10 @@ const envPath = fileURLToPath(new URL('../../../.env', import.meta.url));
     ProfileModule,
   ],
 })
-export class AppModule {}
+export class AppModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(BrowserRequestMiddleware, RateLimitMiddleware)
+      .forRoutes({ path: '{*path}', method: RequestMethod.ALL });
+  }
+}

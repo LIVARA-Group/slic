@@ -55,6 +55,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Apply database migrations
+        run: pnpm --filter @repo/database db:migrate
+
       - name: Format
         run: pnpm format:check
 

@@ -29,6 +29,7 @@ set -a; . ./.env; set +a
 : "${APP_DB_PASSWORD:?APP_DB_PASSWORD must be set in .env}"
 : "${WEBAUTHN_RP_ID:?WEBAUTHN_RP_ID must be set in .env}"
 : "${WEBAUTHN_ORIGIN:?WEBAUTHN_ORIGIN must be set in .env}"
+: "${WEB_APP_URL:?WEB_APP_URL must be set in .env}"
 : "${STORAGE_PUBLIC_URL:?STORAGE_PUBLIC_URL must be set in .env}"
 : "${S3_BUCKET:?S3_BUCKET must be set in .env}"
 : "${S3_ENDPOINT:?S3_ENDPOINT must be set in .env}"

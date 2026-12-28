@@ -1,5 +1,8 @@
 import {
   Controller,
+  Delete,
+  HttpCode,
+  HttpStatus,
   ParseFilePipe,
   Put,
   UploadedFile,
@@ -34,9 +37,9 @@ export class AvatarController {
     return this.avatarService.upload(auth.accountId, file.buffer);
   }
 
-  // @Delete()
-  // @HttpCode(HttpStatus.NO_CONTENT)
-  // async remove(@CurrentAuth() auth: AuthenticatedContext): Promise<void> {
-  //   await this.avatarService.remove(auth.accountId);
-  // }
+  @Delete()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(@CurrentAuth() auth: AuthenticatedContext): Promise<void> {
+    await this.avatarService.remove(auth.accountId);
+  }
 }

@@ -52,6 +52,7 @@ services:
 
       WEBAUTHN_RP_ID: ${DOMAIN:?set DOMAIN}
       WEBAUTHN_ORIGIN: https://${DOMAIN:?set DOMAIN}
+      WEB_APP_URL: ${WEB_APP_URL:?set WEB_APP_URL}
 
       RESEND_API_KEY: ${RESEND_API_KEY:?set Resend API key}
       MAIL_FROM: ${MAIL_FROM:?set sender email}

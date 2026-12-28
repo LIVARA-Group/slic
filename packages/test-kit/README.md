@@ -4,7 +4,7 @@ The shared **technical-validation harness** for SLIC (work package **WP-010**).
 
 It gives every proof-of-concept (POC-01 to POC-10) the same, trustworthy way to:
 
-1. **get test data**: six seeded dataset families that any engineer can regenerate bit-for-bit;
+1. **get test data**: six seeded dataset families that any engineer can regenerate bit-for-bit, plus reusable synthetic HTTP security cases;
 2. **measure**: a benchmark runner with warm-up, concurrency, cold/warm cache control, failure capture and p50/p95/p99;
 3. **describe where it ran**: an environment manifest that records what was observed and never invents what was not;
 4. **prove durability claims**: an ACK ledger plus a checker that detects lost, half-applied or corrupted transactions;
@@ -57,6 +57,8 @@ This package is the part that makes that possible, once, instead of ten times.
 
 What it does **not** do: it does not decide any architecture question, does not
 contain a candidate, and a passing self-test says nothing about any candidate.
+The browser security cases are request metadata fixtures for application E2E tests;
+they do not simulate WebAuthn credentials or replace API integration tests.
 
 ---
 

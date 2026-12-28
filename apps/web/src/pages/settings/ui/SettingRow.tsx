@@ -1,4 +1,3 @@
-import { Switch } from '@heroui/react';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -21,40 +20,21 @@ export function SettingRow({ title, description, children }: SettingRowProps) {
   );
 }
 
-interface SettingSwitchProps {
-  title: string;
-  description?: string;
-  defaultSelected?: boolean;
-}
-
-/** Mock toggle: uncontrolled for now. Switch to isSelected/onChange when you wire it. */
-export function SettingSwitch({ title, description, defaultSelected }: SettingSwitchProps) {
-  return (
-    <SettingRow title={title} description={description}>
-      <Switch aria-label={title} defaultSelected={defaultSelected}>
-        <Switch.Content>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-        </Switch.Content>
-      </Switch>
-    </SettingRow>
-  );
-}
-
 interface NativeSelectProps {
   label: string;
   options: { value: string; label: string }[];
-  defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
 }
 
 /** Native <select> so it works with any HeroUI version. Swap for HeroUI Select when you want. */
-export function NativeSelect({ label, options, defaultValue }: NativeSelectProps) {
+export function NativeSelect({ label, options, value, onChange }: NativeSelectProps) {
   return (
     <div className="relative w-44 sm:w-56">
       <select
         aria-label={label}
-        defaultValue={defaultValue}
+        value={value}
+        onChange={(event) => onChange?.(event.target.value)}
         className="h-10 w-full appearance-none rounded-xl border border-separator bg-default pl-3 pr-9 text-sm outline-none transition-colors hover:bg-default/70 focus-visible:ring-2 focus-visible:ring-focus"
       >
         {options.map((option) => (

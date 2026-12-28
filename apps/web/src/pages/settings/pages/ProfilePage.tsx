@@ -1,7 +1,11 @@
 import { Avatar, Button, Form, Input, Label, TextArea, TextField, toast } from '@heroui/react';
 import { type UpdateProfileRequest, updateProfileRequestSchema } from '@repo/shared';
 import { useForm } from '@tanstack/react-form';
+import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { api } from '@/api/api';
+import { authWhoamiQueryOptions } from '@/api/queries/auth/auth';
+import { queryClient } from '@/shared/lib/query-client';
 import { AvatarEditorDialog } from '../components/AvatarEditorDialog';
 import { useSettingsUser } from '../hooks/useSettingsUser';
 import { useUpdateProfileMutation } from '../mutations/profile/update-profile.mutation';
@@ -37,6 +41,14 @@ export function ProfilePage() {
   }, [pendingAvatar]);
   const uploadAvatar = useUploadAvatarMutation();
   const updateProfile = useUpdateProfileMutation();
+  const removeAvatar = useMutation({
+    mutationFn: () => api.delete('/profile/avatar'),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: authWhoamiQueryOptions.queryKey });
+      toast.success('Profile picture removed.');
+    },
+    onError: () => toast.danger('Could not remove the profile picture.'),
+  });
 
   const form = useForm({
     defaultValues: {
@@ -133,6 +145,17 @@ export function ProfilePage() {
             >
               Upload
             </Button>
+            {user.imageUrl && !pendingAvatar && (
+              <Button
+                size="sm"
+                variant="tertiary"
+                isDisabled={removeAvatar.isPending || uploadAvatar.isPending}
+                isPending={removeAvatar.isPending}
+                onPress={() => removeAvatar.mutate()}
+              >
+                Remove
+              </Button>
+            )}
           </div>
         </Panel>
         {pendingAvatar && (

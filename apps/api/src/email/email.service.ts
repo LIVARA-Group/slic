@@ -10,12 +10,14 @@ export class EmailService {
 
   constructor(
     private readonly resend: Resend,
-    config: ConfigService,
+    private readonly config: ConfigService,
   ) {
-    this.from = config.getOrThrow<string>('MAIL_FROM');
+    this.from = this.config.getOrThrow<string>('MAIL_FROM');
   }
 
   async sendVerificationEmail(email: string, verificationUrl: string): Promise<void> {
+    if (this.config.get('NODE_ENV') === 'test') return;
+
     const { error } = await this.resend.emails.send({
       from: this.from,
       to: [email],

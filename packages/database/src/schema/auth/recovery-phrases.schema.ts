@@ -12,6 +12,9 @@ export const accountRecoveryPhrases = pgTable('account_recovery_phrases', {
   // HMAC-SHA256 digest, never the plaintext phrase.
   phraseHash: varchar('phrase_hash', { length: 64 }).notNull(),
 
+  // A replacement remains pending until the user confirms it, preserving the active phrase.
+  pendingPhraseHash: varchar('pending_phrase_hash', { length: 64 }),
+
   // Null until the user confirms the generated phrase.
   confirmedAt: timestamp('confirmed_at', {
     withTimezone: true,

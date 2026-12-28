@@ -266,3 +266,5 @@ export {
   readBenchmarkReport,
   writeBenchmarkReport,
 } from './infrastructure/reporting/report-writer.js';
+export type { BrowserSecurityCase } from './testing/browser-security-cases.js';
+export { createBrowserSecurityCases } from './testing/browser-security-cases.js';

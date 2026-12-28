@@ -1,28 +1,23 @@
-import { MOCK } from '../lib/mock';
-import { LinkRow } from '../ui/LinkRow';
+import { useQuery } from '@tanstack/react-query';
+import { statusQuery } from '@/api/queries/status';
 import { Page } from '../ui/Page';
 import { Panel, Section } from '../ui/Section';
 import { SettingRow } from '../ui/SettingRow';
 
-// TODO(mock): version, build and links
 export function AboutPage() {
+  const { data } = useQuery(statusQuery);
   return (
-    <Page title="About" description="Version and legal.">
-      <Section title="SLIC">
+    <Page title="About" description="About SLIC.">
+      <Section title="API">
         <Panel>
           <SettingRow title="Version">
-            <span className="font-mono text-xs text-muted">
-              {MOCK.version} ({MOCK.build})
+            <span className="font-mono text-xs text-muted">{data?.version ?? 'Unavailable'}</span>
+          </SettingRow>
+          <SettingRow title="Environment">
+            <span className="text-sm capitalize text-muted">
+              {data?.environment ?? 'Unavailable'}
             </span>
           </SettingRow>
-          <LinkRow label="Changelog" />
-        </Panel>
-      </Section>
-
-      <Section title="Legal">
-        <Panel>
-          <LinkRow label="Terms of service" />
-          <LinkRow label="Privacy policy" />
         </Panel>
       </Section>
     </Page>
