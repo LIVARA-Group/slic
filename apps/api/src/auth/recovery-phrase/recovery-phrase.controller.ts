@@ -34,7 +34,7 @@ export class RecoveryPhraseController {
   @UseGuards(RecentAuthenticationGuard)
   delete(
     @CurrentAuth() auth: AuthenticatedRequest['auth'],
-    @Param('phraseId', new ParseUUIDPipe({ version: '7' })) phraseId: RecoveryPhrase['id'],
+    @Param('phraseId', new ParseUUIDPipe()) phraseId: RecoveryPhrase['id'],
   ) {
     return this.recoveryPhraseService.delete(auth.session.accountId, phraseId);
   }
