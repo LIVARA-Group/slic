@@ -32,7 +32,7 @@ docker run --detach --rm --network none --name "$container" \
   postgres:19-alpine >/dev/null
 
 ready=false
-for attempt in $(seq 1 30); do
+for _ in $(seq 1 30); do
   if docker exec "$container" pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then
     ready=true
     break

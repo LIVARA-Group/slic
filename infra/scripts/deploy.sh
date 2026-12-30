@@ -47,7 +47,7 @@ start_release() {
   export TAG="$1"
   "${COMPOSE[@]}" pull || return $?
   "${COMPOSE[@]}" up -d postgres --wait --wait-timeout 180 || return $?
-  ./infra/scripts/ensure-runtime-db-role.sh || return $?
+  ./ensure-runtime-db-role.sh || return $?
   # Keep migrations backward-compatible: an API rollback never reverses the database schema.
   "${COMPOSE[@]}" --profile tools run --rm migrator pnpm --dir /app/packages/database db:migrate || return $?
   "${COMPOSE[@]}" up -d --remove-orphans --wait --wait-timeout 180 || return $?

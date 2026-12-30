@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Idempotently provisions the least-privilege role used by the API.
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")"
 set -a; . ./.env; set +a
 : "${POSTGRES_USER:?POSTGRES_USER must be set in .env}"
 : "${POSTGRES_DB:?POSTGRES_DB must be set in .env}"
