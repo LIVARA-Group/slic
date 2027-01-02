@@ -64,6 +64,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Architecture rules
+        run: pnpm arch
+
       - name: Typecheck
         run: pnpm typecheck
 
