@@ -40,6 +40,8 @@ COPY packages/storage packages/storage
 COPY packages/test-kit packages/test-kit
 COPY apps/api apps/api
 
+RUN node apps/api/scripts/fetch-geoip.mjs /geoip/GeoLite2-City.mmdb
+
 RUN pnpm exec turbo run build --filter=@repo/api... \
     && pnpm --filter @repo/api deploy --prod /out \
     && pnpm --filter @repo/database deploy /migrator
@@ -60,8 +62,9 @@ RUN npm install -g pnpm@${PNPM_VERSION}
 WORKDIR /app
 
 # Prepare writable application data directories
-RUN mkdir -p /app/data /app/var \
-    && chown -R node:node /app/data /app/var
+RUN mkdir -p /app/var && chown -R node:node /app/var
+
+COPY --from=build --chown=node:node /geoip ./data
 
 # API production files
 COPY --from=build --chown=node:node /out/package.json ./

@@ -1,38 +1,40 @@
-import { fileURLToPath } from 'node:url';
-import { type MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { AuthModule } from './auth/auth.module.js';
-import { BrowserRequestMiddleware } from './common/security/browser-request.middleware.js';
-import { RateLimitMiddleware } from './common/security/rate-limit.middleware.js';
-import { validateEnv } from './config/env.js';
-import { DatabaseModule } from './database/database.module.js';
-import { HealthModule } from './health/health.module.js';
-import { ProfileModule } from './profile/profile.module.js';
-import { StatusModule } from './status/status.module.js';
-import { StorageModule } from './storage/storage.module.js';
-
-const envPath = fileURLToPath(new URL('../../../.env', import.meta.url));
+import { type MiddlewareConsumer, Module, type NestModule, RequestMethod } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { CoreModule } from './core.module.js';
+import { AccountsModule } from './modules/accounts/index.js';
+import { AuthModule, SessionGuard } from './modules/auth/index.js';
+import { HealthModule } from './modules/health/index.js';
+import { ProfileModule } from './modules/profile/index.js';
+import { SettingsModule } from './modules/settings/index.js';
+import { StatusModule } from './modules/status/index.js';
+import { ErrorFilter } from './platform/http/error.filter.js';
+import { JobsModule } from './platform/jobs/jobs.module.js';
+import { RequestLogMiddleware } from './platform/logging/request-log.middleware.js';
+import { BrowserRequestMiddleware } from './platform/security/browser-request.middleware.js';
+import { RateLimitGuard } from './platform/security/rate-limit.guard.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      cache: true,
-      validate: validateEnv,
-      envFilePath: envPath,
-    }),
-    DatabaseModule,
-    StorageModule,
+    CoreModule,
+    JobsModule.register(),
+    AuthModule,
+    AccountsModule,
+    SettingsModule,
+    ProfileModule,
     HealthModule,
     StatusModule,
-    AuthModule,
-    ProfileModule,
+  ],
+  providers: [
+    // Order matters: abuse is counted before the session lookup.
+    { provide: APP_GUARD, useClass: RateLimitGuard },
+    { provide: APP_GUARD, useClass: SessionGuard },
+    { provide: APP_FILTER, useClass: ErrorFilter },
   ],
 })
-export class AppModule {
+export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
-      .apply(BrowserRequestMiddleware, RateLimitMiddleware)
+      .apply(RequestLogMiddleware, BrowserRequestMiddleware)
       .forRoutes({ path: '{*path}', method: RequestMethod.ALL });
   }
 }

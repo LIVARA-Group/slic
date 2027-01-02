@@ -9,7 +9,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { DRIZZLE } from '../src/database/database.constants.js';
+import { DRIZZLE } from '../src/platform/database/database.constants.js';
 
 describe('API (e2e)', () => {
   let app: INestApplication<App>;
@@ -116,7 +116,7 @@ describe('API (e2e)', () => {
   });
 
   it('reads, updates, and exports settings through an authenticated session', async () => {
-    const fixture = await createSessionFixture();
+    const fixture = await createSessionFixture(new Date());
     const cookie = `session=${fixture.token}`;
     const preferencesPath = '/api/auth/settings/preferences';
 
@@ -192,13 +192,14 @@ describe('API (e2e)', () => {
   });
 
   it('enforces the shared PostgreSQL rate limit at the request boundary', async () => {
-    const path = `/api/__rate-limit-test/${randomUUID()}`;
+    // Guards run for matched routes only, so the limit is exercised on a real one.
+    const send = () =>
+      request(app.getHttpServer())
+        .post('/api/auth/email-verification/invalid/confirm')
+        .set('Sec-Fetch-Site', 'same-origin');
     for (let index = 0; index < 30; index += 1) {
-      await request(app.getHttpServer())
-        .post(path)
-        .set('Sec-Fetch-Site', 'same-origin')
-        .expect(404);
+      expect((await send()).status).not.toBe(429);
     }
-    await request(app.getHttpServer()).post(path).set('Sec-Fetch-Site', 'same-origin').expect(429);
+    await send().expect(429);
   });
 });
