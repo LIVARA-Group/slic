@@ -1,8 +1,8 @@
 import { toast } from '@heroui/react';
 import { useNavigate } from '@tanstack/react-router';
 import { api } from '@/api/api';
-import { useAuth } from '@/shared/hooks/useAuth';
-import { useProtectedMutation } from '@/shared/hooks/useProtectedMutation';
+import { useAuth } from '@/features/auth/useAuth';
+import { useProtectedMutation } from '@/features/reauth/useProtectedMutation';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { Page } from '../ui/Page';
 import { Panel, Section } from '../ui/Section';

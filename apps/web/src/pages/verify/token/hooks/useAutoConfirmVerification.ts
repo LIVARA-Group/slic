@@ -1,7 +1,7 @@
 import { toast } from '@heroui/react';
 import { useEffect, useRef } from 'react';
 import { ApiError } from '@/api/api-error';
-import { useConfirmVerificationMutation } from '../mutations/confirm-verification.mutation';
+import { useConfirmVerificationMutation } from '@/features/account/api/confirm-verification.mutation';
 
 export function useAutoConfirmVerification(token: string) {
   const mutation = useConfirmVerificationMutation(token);

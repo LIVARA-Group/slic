@@ -7,8 +7,8 @@ import { ErrorComponent } from '@/router/error';
 import { Header } from '@/shared/components/Header';
 import { NotFoundComponent } from '@/shared/components/NotFoundComponent';
 import { ServerStatusBanner } from '@/shared/components/ServerStatusBanner';
-import { AuthProvider } from '@/shared/providers/AuthProvider';
-import { ReauthenticationProvider } from '@/shared/providers/ReauthenticationProvider';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import { ReauthenticationProvider } from '@/features/reauth/ReauthenticationProvider';
 
 export interface RouterContext {
   queryClient: QueryClient;

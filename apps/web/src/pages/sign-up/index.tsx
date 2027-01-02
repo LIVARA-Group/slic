@@ -6,7 +6,7 @@ import { AuthSecurityNotice } from '@/shared/ui/auth/AuthSecurityNotice';
 import { SignUpFooter } from './components/SignUpFooter';
 import { SignUpForm } from './components/SignUpForm';
 import { SignUpHeader } from './components/SignUpHeader';
-import { useSignUpMutation } from './mutations/sign-up.mutation';
+import { useSignUpMutation } from '@/features/auth/api/sign-up.mutation';
 
 export function SignUpPage() {
   const { mutate, isPending } = useSignUpMutation();

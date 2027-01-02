@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
+import { Route as RecoverIndexRouteImport } from './routes/recover/index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
 import { Route as SignUpIndexRouteImport } from './routes/sign-up/index'
@@ -37,6 +38,11 @@ const IndexRoute = IndexRouteImport.update({
 const SettingsRouteRoute = SettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecoverIndexRoute = RecoverIndexRouteImport.update({
+  id: '/recover/',
+  path: '/recover/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/settings': typeof SettingsRouteRouteWithChildren
   '/verify/$token': typeof VerifyTokenRoute
+  '/recover/': typeof RecoverIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/verify/$token': typeof VerifyTokenRoute
+  '/recover': typeof RecoverIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/sign-in': typeof SignInIndexRoute
   '/sign-up': typeof SignUpIndexRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/settings': typeof SettingsRouteRouteWithChildren
   '/verify/$token': typeof VerifyTokenRoute
+  '/recover/': typeof RecoverIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/'
     | '/settings'
     | '/verify/$token'
+    | '/recover/'
     | '/settings/'
     | '/sign-in/'
     | '/sign-up/'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/verify/$token'
+    | '/recover'
     | '/settings'
     | '/sign-in'
     | '/sign-up'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/'
     | '/settings'
     | '/verify/$token'
+    | '/recover/'
     | '/settings/'
     | '/sign-in/'
     | '/sign-up/'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
   VerifyTokenRoute: typeof VerifyTokenRoute
+  RecoverIndexRoute: typeof RecoverIndexRoute
   SignInIndexRoute: typeof SignInIndexRoute
   SignUpIndexRoute: typeof SignUpIndexRoute
 }
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recover/': {
+      id: '/recover/'
+      path: '/recover'
+      fullPath: '/recover/'
+      preLoaderRoute: typeof RecoverIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/': {
@@ -443,6 +463,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
   VerifyTokenRoute: VerifyTokenRoute,
+  RecoverIndexRoute: RecoverIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
   SignUpIndexRoute: SignUpIndexRoute,
 }

@@ -1,5 +1,5 @@
 import { ApiError } from '@/api/api-error';
-import { useAuth } from '@/shared/hooks/useAuth';
+import { useAuth } from '@/features/auth/useAuth';
 import { AuthCard } from '@/shared/ui/auth/AuthCard';
 import { AuthLayout } from '@/shared/ui/auth/AuthLayout';
 import { VerificationAction } from './components/VerificationAction';
@@ -29,7 +29,7 @@ export function ConfirmVerificationPage({ token }: Props) {
         <div className="flex flex-col gap-5">
           <VerificationStatus status={status} errorMessage={errorMessage} />
 
-          {!user && status !== 'pending' && <VerificationAction status={status} />}
+          {status !== 'pending' && <VerificationAction status={status} signedIn={!!user} />}
         </div>
       </AuthCard>
     </AuthLayout>

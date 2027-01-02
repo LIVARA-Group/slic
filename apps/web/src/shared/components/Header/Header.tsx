@@ -2,7 +2,7 @@ import { buttonVariants } from '@heroui/react';
 import { Link } from '@tanstack/react-router';
 import { Code2 } from 'lucide-react';
 import { ThemeSwitch } from '@/shared/components/ThemeSwitch';
-import { useAuth } from '@/shared/hooks/useAuth';
+import { useAuth } from '@/features/auth/useAuth';
 import { MegaMenu } from './components/MegaMenu';
 import { MobileNavigation } from './components/MobileNavigation';
 import { UserMenu } from './components/UserMenu';

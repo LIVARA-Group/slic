@@ -4,12 +4,12 @@ import { useForm } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/api';
-import { authWhoamiQueryOptions } from '@/api/queries/auth/auth';
+import { authWhoamiQueryOptions } from '@/features/auth/api/auth';
 import { queryClient } from '@/shared/lib/query-client';
-import { AvatarEditorDialog } from '../components/AvatarEditorDialog';
+import { AvatarEditorDialog } from '@/features/profile/AvatarEditorDialog';
 import { useSettingsUser } from '../hooks/useSettingsUser';
-import { useUpdateProfileMutation } from '../mutations/profile/update-profile.mutation';
-import { useUploadAvatarMutation } from '../mutations/profile/upload-avatar.mutation';
+import { useUpdateProfileMutation } from '@/features/profile/api/update-profile.mutation';
+import { useUploadAvatarMutation } from '@/features/profile/api/upload-avatar.mutation';
 import { Page } from '../ui/Page';
 import { FormFooter, fieldClass, Panel, panelClass, Section } from '../ui/Section';
 

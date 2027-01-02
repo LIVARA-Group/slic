@@ -2,7 +2,7 @@ import { Button, FieldError, Input, Label, TextField } from '@heroui/react';
 import { signInAccountRequestSchema } from '@repo/shared';
 import { useForm } from '@tanstack/react-form';
 import { ArrowRight, Fingerprint } from 'lucide-react';
-import { useSignInMutation } from '../mutations/sign-in.mutation';
+import { useSignInMutation } from '@/features/auth/api/sign-in.mutation';
 
 export function SignInForm() {
   const { mutate, isPending } = useSignInMutation();

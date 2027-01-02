@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { settingsSessionsQueryOptions } from '@/api/queries/auth/settings';
-import { SessionRow } from '../components/SessionRow';
-import { useRevokeAllSessionMutation } from '../mutations/session/revoke-all-sessions.mutation';
-import { useRevokeSessionMutation } from '../mutations/session/revoke-session.mutation';
+import { settingsSessionsQueryOptions } from '@/features/settings-queries';
+import { SessionRow } from '@/features/sessions/SessionRow';
+import { useRevokeAllSessionMutation } from '@/features/sessions/api/revoke-all-sessions.mutation';
+import { useRevokeSessionMutation } from '@/features/sessions/api/revoke-session.mutation';
 import { ConfirmButton } from '../ui/ConfirmButton';
 import { Page } from '../ui/Page';
 import { EmptyRow, RowSkeleton } from '../ui/Row';

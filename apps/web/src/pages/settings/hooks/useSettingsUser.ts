@@ -1,4 +1,4 @@
-import { useAuth } from '@/shared/hooks/useAuth';
+import { useAuth } from '@/features/auth/useAuth';
 
 /**
  * The signed-in user, for anything rendered inside <SettingsLayout>.

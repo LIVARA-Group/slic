@@ -1,7 +1,7 @@
 import { Spinner } from '@heroui/react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useAuth } from '@/shared/hooks/useAuth';
+import { useAuth } from '@/features/auth/useAuth';
 import { SettingsNav } from './components/SettingsNav';
 
 export function SettingsLayout() {

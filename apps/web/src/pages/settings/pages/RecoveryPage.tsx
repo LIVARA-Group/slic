@@ -1,12 +1,12 @@
 import { Button, Chip } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
 import { Fingerprint, KeyRound, Mail, Trash2 } from 'lucide-react';
-import { settingsPasskeysQueryOptions } from '@/api/queries/auth/settings';
-import { RecoveryPhraseSetup } from '../components/RecoveryPhraseSetup';
-import { useRecoveryPhrases } from '../hooks/useRecoveryPhrases';
+import { settingsPasskeysQueryOptions } from '@/features/settings-queries';
+import { RecoveryPhraseSetup } from '@/features/recovery/RecoveryPhraseSetup';
+import { useRecoveryPhrases } from '@/features/recovery/useRecoveryPhrases';
 import { useSettingsUser } from '../hooks/useSettingsUser';
 import { formatDateTime } from '../lib/format';
-import { useDeletePhraseMutation } from '../mutations/phrase/delete-phrase.mutation';
+import { useDeletePhraseMutation } from '@/features/recovery/api/delete-phrase.mutation';
 import { Page } from '../ui/Page';
 import { Row } from '../ui/Row';
 import { Panel, Section } from '../ui/Section';

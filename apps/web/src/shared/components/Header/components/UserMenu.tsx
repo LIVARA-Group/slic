@@ -3,7 +3,7 @@ import type { AuthWhoamiResponse } from '@repo/shared';
 import { Link } from '@tanstack/react-router';
 import { Check, ChevronDown, ChevronRight, LogOut, Settings, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useLogoutSessionMutation } from '@/api/mutations/auth/logout-session.mutation';
+import { useLogoutSessionMutation } from '@/features/auth/api/logout-session.mutation';
 import { focusRing } from '../constants';
 
 interface Props {

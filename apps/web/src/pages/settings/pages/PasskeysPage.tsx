@@ -1,9 +1,9 @@
 import { Alert, Button } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { settingsPasskeysQueryOptions } from '@/api/queries/auth/settings';
-import { PasskeyRow } from '../components/PasskeyRow';
-import { useAddPasskeyMutation } from '../mutations/passkey/add-passkey.mutation';
+import { settingsPasskeysQueryOptions } from '@/features/settings-queries';
+import { PasskeyRow } from '@/features/passkeys/PasskeyRow';
+import { useAddPasskeyMutation } from '@/features/passkeys/api/add-passkey.mutation';
 import { Page } from '../ui/Page';
 import { EmptyRow, RowSkeleton } from '../ui/Row';
 import { Panel, Section } from '../ui/Section';
