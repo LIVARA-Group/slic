@@ -1,4 +1,4 @@
-import { index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { bytea } from '../utils/bytea.js';
 import { timestamps } from '../utils/timestamps.js';
 import { uuidv7PrimaryKey } from '../utils/uuid7.js';
@@ -12,6 +12,10 @@ export const emailVerifications = pgTable(
     accountId: uuid('account_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
+
+    /** Address the link was sent to: a later change of email must not be confirmed by it. */
+
+    email: text('email'),
 
     tokenHash: bytea('token_hash').notNull().unique(),
 

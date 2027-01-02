@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -6,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -24,7 +26,7 @@ export const passkeys = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
 
-    credentialId: text('credential_id').notNull().unique(),
+    credentialId: text('credential_id').notNull(),
 
     publicKey: bytea('public_key').notNull(),
 
@@ -47,7 +49,12 @@ export const passkeys = pgTable(
 
     ...timestamps(),
   },
-  (table) => [index('passkeys_account_id_idx').on(table.accountId)],
+  (table) => [
+    index('passkeys_account_id_idx').on(table.accountId),
+    uniqueIndex('passkeys_credential_active_uq')
+      .on(table.credentialId)
+      .where(sql`${table.deletedAt} IS NULL`),
+  ],
 );
 
 export type Passkey = typeof passkeys.$inferSelect;

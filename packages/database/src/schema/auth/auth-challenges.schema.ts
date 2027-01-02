@@ -9,6 +9,7 @@ export const authChallengePurposeEnum = pgEnum('auth_challenge_purpose', [
   'authentication',
   'reauthentication',
   'passkey-registration',
+  'recovery',
 ]);
 
 export const authChallenges = pgTable(

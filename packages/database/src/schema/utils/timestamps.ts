@@ -14,6 +14,7 @@ export function timestamps() {
       mode: 'date',
     })
       .notNull()
-      .defaultNow(),
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   };
 }
