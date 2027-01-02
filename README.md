@@ -54,13 +54,13 @@ The workflow is deliberately human-centred. A stored source or a hash does not p
 
 ## What exists today
 
-| In this repository                                                        | Product direction, not yet implemented here                                                              |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| React 19 + Vite web application; NestJS API; shared Zod contracts.        | Personal capture, notes, typed entities, provenance, local persistence, and knowledge navigation.        |
-| API status route and web/API integration.                                 | A separate Investigative workflow for cases, evidence custody, and governed access.                      |
-| Optional PostgreSQL Compose service and production deployment foundation. | Encrypted sync, AI-assisted proposals, advanced graph views, and other independently gated capabilities. |
+| In this repository                                                                              | Product direction, not yet implemented here                                                              |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| React 19 + Vite web application; NestJS API; shared Zod contracts.                              | Personal capture, notes, typed entities, provenance, local persistence, and knowledge navigation.        |
+| Passkey authentication, PostgreSQL-backed sessions, profile, settings, and API/web integration. | A separate Investigative workflow for cases, evidence custody, and governed access.                      |
+| PostgreSQL Compose service and production deployment foundation.                                | Encrypted sync, AI-assisted proposals, advanced graph views, and other independently gated capabilities. |
 
-The current API does not use the optional PostgreSQL service. The app does not yet provide the planned local knowledge store, user authentication, sync, or AI workflows. See the [product overview](docs/PRODUCT.md) for the intended scope and the [engineering plan](docs/markdown/01_Engineering_Master_Plan.md) for stage and release boundaries.
+The API requires PostgreSQL for authentication, sessions, rate limiting, profiles, and settings. Authentication uses passkeys; the app does not yet provide the planned local knowledge store, sync, or AI workflows. See the [product overview](docs/PRODUCT.md) for the intended scope and the [engineering plan](docs/markdown/01_Engineering_Master_Plan.md) for stage and release boundaries.
 
 ## Explore the project
 

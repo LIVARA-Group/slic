@@ -6,6 +6,8 @@ packages:
 blockExoticSubdeps: true
 minimumReleaseAge: 2880 # nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age
 trustPolicy: no-downgrade
+trustPolicyExclude:
+  - "solid-js@1.9.20"
 
 # Single place for versions shared by several packages: use "catalog:" in package.json.
 catalog:
@@ -21,7 +23,11 @@ catalog:
 
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
-  minimatch: 11.0.10
+  # Patched versions (OSV). Raise these when a new advisory appears.
+  minimatch: 11.0.25
+  "@isaacs/nonrecursive-glob-match": 1.1.11
+  "glob@15": 15.0.14
+  "semver@7.8.1": 7.8.6
 
 # Needed by `pnpm deploy` (used by the API Dockerfile) so workspace packages are copied, not linked.
 injectWorkspacePackages: true

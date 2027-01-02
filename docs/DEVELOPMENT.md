@@ -4,7 +4,9 @@ This guide describes the code that is in this repository today. The product visi
 
 [Project home](../README.md) · [Product](PRODUCT.md) · [Documentation portal](README.md)
 
-> **Current foundation:** React/Vite web app + NestJS API + shared Zod contracts. The current API does not use PostgreSQL; the local database container is optional.
+> **Current foundation:** React/Vite web app + NestJS API + shared Zod contracts + PostgreSQL through Drizzle. Auth, profile, sessions, passkeys, recovery phrases and account settings are persisted in PostgreSQL. PostgreSQL is required to run the API; the health/status-only description below is historical.
+
+Auth mutations reject cross-site Fetch Metadata and foreign `Origin` headers. Mutating requests use a PostgreSQL-backed per-IP/per-route fixed-window limit (30/minute); database failures fail closed. The settings API requires an active session, sensitive account actions require recent passkey authentication, deactivation revokes sessions, and successful passkey sign-in reactivates a deactivated account. Account deletion cascades relational data and removes the current avatar object best-effort.
 
 ## Start locally
 
@@ -12,7 +14,7 @@ This guide describes the code that is in this repository today. The product visi
 
 - Node.js 22.12 or later (`.nvmrc`)
 - pnpm 12 or later (the repository pins pnpm 12.21.0)
-- Docker only if you want to run the optional local PostgreSQL service
+- PostgreSQL (Docker Compose is provided for local development)
 
 ### Install and run
 
@@ -29,7 +31,7 @@ pnpm dev
 
 Open <http://localhost:5173>. The API runs on port `3000`; the web app's `/status` route checks the API through the `/api` proxy.
 
-PostgreSQL is optional for the current app:
+PostgreSQL is required for the API and can be started locally with:
 
 ```sh
 pnpm infra:up
@@ -37,7 +39,7 @@ pnpm infra:up
 pnpm infra:down
 ```
 
-Local Compose starts PostgreSQL only. Vite and NestJS run on the host; there is no local Caddy or nginx container in this workflow.
+Local Compose starts PostgreSQL only. Vite and NestJS run on the host; there is no local Caddy or nginx container in this workflow. Apply new database migrations with `pnpm --filter @repo/database db:migrate` after setting `DATABASE_URL`.
 
 ## How the current apps connect
 
@@ -93,11 +95,11 @@ Run from the repository root:
 | Symptom | What to check |
 | --- | --- |
 | `pnpm` is not available | Confirm Node.js meets `.nvmrc` and `engines`, run `corepack enable`, and check the active pnpm version against the root `packageManager` field. |
-| `/status` cannot reach the API | Confirm the NestJS process is running on port `3000`; inspect API startup/configuration errors; check the browser network request to `/api/v1/status` and Vite's `/api` proxy. PostgreSQL is not required for this endpoint. |
+| `/status` cannot reach the API | Confirm the NestJS process is running on port `3000`; inspect API startup/configuration errors; check the browser network request to `/api/v1/status` and Vite's `/api` proxy. The API requires PostgreSQL for request protection and auth state. |
 | Port `3000` or `5173` is occupied | Stop the process using the port. If changing a local port, ensure the Vite proxy target still matches the API port. |
 | A schema change breaks the web app or API | Update the schema/type and both app call sites, then run both package test suites and typechecks. Avoid duplicating the contract in an app. |
 | Lint reports an app-to-app import | Move only framework-independent shared contracts or utilities into `packages/shared`; keep app behavior inside its owning app. |
-| PostgreSQL does not start | Confirm Docker is running, inspect `docker compose logs`, and check that the configured database port is free. The current API can run without this optional service. |
+| PostgreSQL does not start | Confirm Docker is running, inspect `docker compose logs`, and check that the configured database port is free. The API requires PostgreSQL for authentication and request protection. |
 | CI fails although local tests pass | Compare Node/pnpm versions, install with `pnpm install --frozen-lockfile`, and inspect the first failing CI step. Avoid unrelated dependency changes as a workaround. |
 | Production deploy or health check fails | Inspect GitHub Actions and `docker compose -f docker-compose.prod.yml logs`; verify server `.env`, image tag, DNS/TLS, and deployment secrets. Use the release/rollback workflow rather than patching a live container manually. |
 

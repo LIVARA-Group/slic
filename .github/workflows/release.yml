@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   ci:
-    uses: ./.github/workflows/ci.yml
+    if: github.ref == 'refs/heads/production'
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7.7 does not support $/ syntax.
 
   images:
     name: image (${{ matrix.app }})
@@ -30,6 +31,8 @@ jobs:
         app: [ api, web ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -57,17 +60,55 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
-  deploy:
-    name: deploy
+  image-scan:
+    name: Trivy image scan (${{ matrix.app }})
     needs: images
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ api, web ]
+    steps:
+      - name: Compute image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.app }}:${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: Authenticate to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Pull image
+        run: docker pull "$IMAGE"
+
+      - name: Scan image for vulnerabilities and secrets
+        run: >-
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v "$HOME/.docker:/root/.docker:ro"
+          aquasec/trivy:0.76.2
+          image --scanners vuln,secret --severity HIGH,CRITICAL
+          --ignore-unfixed --exit-code 1 "$IMAGE"
+
+  deploy:
+    name: deploy
+    needs: image-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
     # Configure required reviewers / secrets on this GitHub Environment.
     environment:
       name: production
       url: ${{ vars.PRODUCTION_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Prepare SSH
         env:
@@ -83,10 +124,18 @@ jobs:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
           APP_DIR: ${{ vars.DEPLOY_PATH || '/opt/app' }}
         run: |
+          if [[ ! "$APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ || "/$APP_DIR/" == *"/../"* ]]; then
+            echo 'DEPLOY_PATH must be a safe absolute path' >&2
+            exit 1
+          fi
+          if [[ ! "$TARGET" =~ ^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$ ]]; then
+            echo 'Invalid deploy target' >&2
+            exit 1
+          fi
           SSH="ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           $SSH "$TARGET" "mkdir -p '$APP_DIR/infra/caddy'"
           scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            docker-compose.prod.yml infra/scripts/deploy.sh infra/scripts/backup-postgres.sh \
+            docker-compose.prod.yml infra/scripts/deploy.sh infra/scripts/backup-postgres.sh infra/scripts/ensure-runtime-db-role.sh \
             "$TARGET:$APP_DIR/"
           scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             infra/caddy/Caddyfile "$TARGET:$APP_DIR/infra/caddy/Caddyfile"
@@ -97,11 +146,19 @@ jobs:
           APP_DIR: ${{ vars.DEPLOY_PATH || '/opt/app' }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [[ ! "$APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ || "/$APP_DIR/" == *"/../"* ]]; then
+            echo 'DEPLOY_PATH must be a safe absolute path' >&2
+            exit 1
+          fi
+          if [[ ! "$TARGET" =~ ^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$ ]]; then
+            echo 'Invalid deploy target' >&2
+            exit 1
+          fi
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           # The registry token goes through stdin, never through the command line.
           printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes "$TARGET" \
-            "cd '$APP_DIR' && chmod +x deploy.sh backup-postgres.sh && ./deploy.sh '${GITHUB_SHA}' '${IMAGE_PREFIX}' '${GITHUB_ACTOR}'"
+            "cd '$APP_DIR' && chmod +x deploy.sh backup-postgres.sh ensure-runtime-db-role.sh && ./deploy.sh '${GITHUB_SHA}' '${IMAGE_PREFIX}' '${GITHUB_ACTOR}'"
 
       - name: Remove SSH material
         if: always()

@@ -1,6 +1,6 @@
 # Production stack. Deployed by .github/workflows/release.yml through infra/scripts/deploy.sh.
 # Required env (kept in /opt/app/.env on the server): DOMAIN, ACME_EMAIL, POSTGRES_USER,
-# POSTGRES_PASSWORD, POSTGRES_DB, plus TAG and IMAGE_PREFIX (set by deploy.sh).
+# POSTGRES_PASSWORD, POSTGRES_DB, APP_DB_USER, APP_DB_PASSWORD, plus TAG and IMAGE_PREFIX.
 name: app
 x-hardening: &hardening
   restart: unless-stopped
@@ -42,15 +42,59 @@ services:
     init: true
     read_only: true
     tmpfs: [ "/tmp" ]
-    environment:
+    environment: &api-env
       NODE_ENV: production
+      JOBS_IN_PROCESS: "false"
       PORT: "3000"
       APP_VERSION: ${TAG}
       LOG_LEVEL: ${LOG_LEVEL:-log}
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+
+      DATABASE_URL: postgres://${APP_DB_USER:?set APP_DB_USER}:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+
+      WEBAUTHN_RP_ID: ${DOMAIN:?set DOMAIN}
+      WEBAUTHN_ORIGIN: https://${DOMAIN:?set DOMAIN}
+      WEB_APP_URL: ${WEB_APP_URL:?set WEB_APP_URL}
+
+      RESEND_API_KEY: ${RESEND_API_KEY:?set Resend API key}
+      MAIL_FROM: ${MAIL_FROM:?set sender email}
+
+      RECOVERY_PHRASE_SECRET: ${RECOVERY_PHRASE_SECRET:?set recovery phrase secret}
+
+      STORAGE_DRIVER: s3
+      STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:?set a public CDN/base URL}
+      S3_BUCKET: ${S3_BUCKET:?set an object storage bucket}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_ENDPOINT: ${S3_ENDPOINT:?set an S3-compatible endpoint}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set storage access key}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set storage secret}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
     depends_on:
       postgres: { condition: service_healthy }
     networks: [ edge, database ]
+
+  # Same image as the API: delivers the outbox and applies retention rules.
+  worker:
+    <<: *hardening
+    image: ${IMAGE_PREFIX:?}/api:${TAG:?}
+    command: [ "node", "dist/worker.js" ]
+    init: true
+    read_only: true
+    tmpfs: [ "/tmp" ]
+    healthcheck: { disable: true }
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [ edge, database ]
+
+  migrator:
+    image: ${IMAGE_PREFIX:?}/api:${TAG:?}
+    profiles: [ tools ]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [ database ]
 
   postgres:
     <<: *hardening
@@ -62,7 +106,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       POSTGRES_DB: ${POSTGRES_DB:?}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     networks: [ database ]
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]

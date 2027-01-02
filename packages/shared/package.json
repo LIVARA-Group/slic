@@ -20,6 +20,8 @@
     "clean": "rm -rf dist coverage"
   },
   "dependencies": {
+    "@scure/bip39": "^2.5.0",
+    "@simplewebauthn/server": "14.1.0",
     "zod": "catalog:"
   },
   "devDependencies": {
